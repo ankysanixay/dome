@@ -1,0 +1,7 @@
+.env
+node_modules/
+dist/
+
+# Corporate CA certificates for image builds
+_certs/*
+!_certs/.gitkeep
