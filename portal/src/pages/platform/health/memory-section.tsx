@@ -1,8 +1,10 @@
-import { DetailList } from "@/components/detail-list"
-import { DetailSection } from "@/components/detail-section"
+import type { ReactNode } from "react"
+import { MemoryStickIcon } from "lucide-react"
+
+import { SummaryCard } from "@/components/summary-card"
 import { cn } from "@/lib/utils"
-import type { MemoryCheck, MemoryUse } from "@/mocks/sizing"
-import { CheckList } from "@/pages/platform/health/check-list"
+import { SIZING_DAYS, type MemoryCheck, type MemoryUse } from "@/mocks/sizing"
+import { CheckIcon, CheckList } from "@/pages/platform/health/check-list"
 
 const gb = (value: number) =>
   `${(Math.round(value * 10) / 10).toLocaleString()} GB`
@@ -11,10 +13,10 @@ const gb = (value: number) =>
 // a tick for what SQL Server needs. The legend below carries the numbers.
 function MemoryBar({ memory }: { memory: MemoryUse }) {
   const sqlParts = [
-    { name: "Buffer pool", value: memory.bufferPoolGb, color: "bg-chart-1" },
-    { name: "Plan cache", value: memory.planCacheGb, color: "bg-chart-3" },
-    { name: "Query memory", value: memory.grantsGb, color: "bg-chart-2" },
-    { name: "Other SQL Server", value: memory.otherGb, color: "bg-chart-4" },
+    { name: "Buffer pool", value: memory.bufferPoolGb, color: "bg-chart-1/40" },
+    { name: "Plan cache", value: memory.planCacheGb, color: "bg-chart-3/40" },
+    { name: "Query memory", value: memory.grantsGb, color: "bg-chart-2/40" },
+    { name: "Other SQL Server", value: memory.otherGb, color: "bg-chart-4/40" },
   ]
   const used = sqlParts.reduce((sum, { value }) => sum + value, 0)
   const parts = [
@@ -77,46 +79,57 @@ function MemoryBar({ memory }: { memory: MemoryUse }) {
   )
 }
 
+// Checks that have a chart of their own on the Memory card.
+const chartedChecks = ["Page life expectancy", "Lazy writes"]
+
+// A check's pass or fail icon, for the title of the chart behind it.
+export function ChartStatus({
+  checks,
+  name,
+}: {
+  checks: MemoryCheck[]
+  name: string
+}) {
+  const check = checks.find(({ check }) => check === name)
+  return check ? <CheckIcon passed={check.passed} /> : null
+}
+
 export function MemorySection({
   memory,
   checks,
+  children,
 }: {
   memory: MemoryUse
   checks: MemoryCheck[]
+  // Charts of memory pressure over time, between the bar and the checks.
+  children?: ReactNode
 }) {
   const fits = memory.dataGb * 1.02 <= memory.bufferPoolGb + 0.1
+  const inMemory = Math.min(
+    100,
+    Math.round((memory.bufferPoolGb / memory.dataGb) * 100)
+  )
+  // The charts above show these, with a pass or fail icon by their titles.
+  const unchartedChecks = checks.filter(
+    ({ check }) => !chartedChecks.includes(check)
+  )
   return (
-    <DetailSection
+    <SummaryCard
       title="Memory"
-      aside={
+      icon={MemoryStickIcon}
+      action={
         <span className="text-xs text-muted-foreground">
-          {gb(memory.physicalGb)} instance
+          Last {SIZING_DAYS} days
         </span>
       }
     >
       <MemoryBar memory={memory} />
-      <DetailList
-        details={[
-          [
-            "Max server memory",
-            memory.maxServerMemoryGb === null
-              ? "Not set"
-              : gb(memory.maxServerMemoryGb),
-          ],
-          ["Windows needs", gb(memory.osReserveGb)],
-          [
-            "Data in databases",
-            `${gb(memory.dataGb)}${fits ? ", all in memory" : ""}`,
-          ],
-          [
-            "Data in memory",
-            `${Math.min(100, Math.round((memory.bufferPoolGb / memory.dataGb) * 100))}%`,
-          ],
-          ["SQL Server needs", gb(memory.neededGb)],
-          ["Instance memory needed", gb(memory.neededPhysicalGb)],
-        ]}
-      />
-      <CheckList checks={checks} />
-    </DetailSection>
+      <p className="text-xs text-muted-foreground">
+        {gb(memory.dataGb)} of data, {fits ? "all of it" : `${inMemory}% of it`}{" "}
+        in memory.
+      </p>
+      {children}
+      <CheckList checks={unchartedChecks} />
+    </SummaryCard>
   )
 }

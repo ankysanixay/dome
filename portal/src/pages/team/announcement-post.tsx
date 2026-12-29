@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { announcementPath } from "@/lib/navigation"
 import { formatTime, timeAgo } from "@/lib/dates"
-import { toneChip, toneFill } from "@/lib/tones"
+import { toneChip, toneSoft } from "@/lib/tones"
 import { cn } from "@/lib/utils"
 import { currentUser, findPersonById, personName } from "@/mocks/people"
 import {
@@ -137,47 +137,108 @@ function ReadReceipts({ announcement }: { announcement: Announcement }) {
   )
 }
 
-// An announcement on its own card, marked by a stripe in its category's
-// color, with when it expires and who has read it.
-export function AnnouncementCard({
-  announcement,
-  compact = false,
-  headline = "link",
-  receipts = true,
-}: {
+type AnnouncementProps = {
   announcement: Announcement
   compact?: boolean
   headline?: Headline
   // Off on the announcement's own page, which lists them in full.
   receipts?: boolean
-}) {
-  const { tone } = categoryOf(announcement.category)
+}
+
+// The post, then when it expires and who has read it.
+function AnnouncementBody({
+  announcement,
+  compact = false,
+  headline = "link",
+  receipts = true,
+}: AnnouncementProps) {
   const expired = isExpired(announcement)
+  return (
+    <>
+      <AnnouncementPost
+        announcement={announcement}
+        compact={compact}
+        headline={headline}
+      />
+      {announcement.expires && (
+        <p className="text-xs text-muted-foreground">
+          {expired ? "Expired" : "Until"}{" "}
+          {format(announcement.expires, "MMM d")}
+        </p>
+      )}
+      {receipts && announcement.needsAck && !expired && (
+        <ReadReceipts announcement={announcement} />
+      )}
+    </>
+  )
+}
+
+// The stripe in the announcement's category color, gray once it expires.
+function stripeColor(announcement: Announcement) {
+  return isExpired(announcement)
+    ? "bg-muted-foreground/40"
+    : toneSoft[categoryOf(announcement.category).tone]
+}
+
+// An announcement on its own card, marked by a stripe in its category's
+// color.
+export function AnnouncementCard(props: AnnouncementProps) {
+  const expired = isExpired(props.announcement)
   return (
     <Card className={cn("relative pl-1", expired && "opacity-70")}>
       <span
         aria-hidden
         className={cn(
           "absolute inset-y-0 left-0 w-1",
-          expired ? "bg-muted-foreground" : toneFill[tone]
+          stripeColor(props.announcement)
         )}
       />
       <CardContent className="flex flex-col gap-3">
-        <AnnouncementPost
-          announcement={announcement}
-          compact={compact}
-          headline={headline}
-        />
-        {announcement.expires && (
-          <p className="text-xs text-muted-foreground">
-            {expired ? "Expired" : "Until"}{" "}
-            {format(announcement.expires, "MMM d")}
-          </p>
-        )}
-        {receipts && announcement.needsAck && !expired && (
-          <ReadReceipts announcement={announcement} />
-        )}
+        <AnnouncementBody {...props} />
       </CardContent>
     </Card>
+  )
+}
+
+// An announcement as a row in a list inside another card, such as the
+// dashboard's, with the stripe at its left.
+export function AnnouncementRow(props: AnnouncementProps) {
+  return (
+    <div
+      className={cn(
+        "flex gap-3",
+        isExpired(props.announcement) && "opacity-70"
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "w-1 shrink-0 rounded-full",
+          stripeColor(props.announcement)
+        )}
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <AnnouncementBody {...props} />
+      </div>
+    </div>
+  )
+}
+
+// Announcements as rows inside a card, split by dividers.
+export function AnnouncementList({
+  announcements,
+  compact = false,
+}: {
+  announcements: Announcement[]
+  compact?: boolean
+}) {
+  return (
+    <ul className="flex flex-col divide-y">
+      {announcements.map((announcement) => (
+        <li key={announcement.id} className="py-4 first:pt-0 last:pb-0">
+          <AnnouncementRow announcement={announcement} compact={compact} />
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -1,4 +1,9 @@
-import { useState, type KeyboardEvent, type PointerEvent } from "react"
+import {
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react"
 import { format } from "date-fns"
 
 export type ChartPoint = { date: Date; value: number }
@@ -11,9 +16,12 @@ export function UsageChart({
   max,
   formatValue,
   limit,
+  status,
 }: {
   // What's plotted, such as "CPU, busiest 5% each day".
   label: string
+  // An icon before the label, such as whether the check it backs passed.
+  status?: ReactNode
   points: ChartPoint[]
   // The top of the scale, such as 100 for a percentage.
   max: number
@@ -62,7 +70,10 @@ export function UsageChart({
   return (
     <figure className="flex flex-col gap-1.5">
       <figcaption className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-medium">{label}</span>
+        <span className="flex items-center gap-1.5 font-medium">
+          {status}
+          {label}
+        </span>
         {/* The value under the pointer, or the latest day's. */}
         <span className="text-muted-foreground tabular-nums">
           {format(point.date, "MMM d")}:{" "}

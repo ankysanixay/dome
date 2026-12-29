@@ -82,10 +82,4 @@ export function toRows(
   })
 }
 
-// Servers with a problem that's off the list for now: snoozed, or under
-// maintenance.
-export const isSetAside = (row: HealthRow) =>
-  row.action === "OK" &&
-  healthAreas.some((area) => counts(area, row.states[area]))
-
 export const actionRank = (row: HealthRow) => healthRank(row.action)

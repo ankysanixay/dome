@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 
 import { IconChip } from "@/components/icon-chip"
-import type { Tone } from "@/lib/tones"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { ArrowRightIcon, type LucideIcon } from "lucide-react"
@@ -11,27 +10,28 @@ import { ArrowRightIcon, type LucideIcon } from "lucide-react"
 export function SummaryCard({
   title,
   path,
+  action,
   aside,
   description,
   icon,
-  tone,
   className,
   children,
 }: {
   title: string
   path?: string
+  // Controls at the top right, such as filters, in place of View all.
+  action?: ReactNode
   // A note under the title, such as a count.
   aside?: ReactNode
   description?: ReactNode
   icon?: LucideIcon
-  tone?: Tone
   className?: string
   children: ReactNode
 }) {
   return (
     <Card className={className}>
-      <CardHeader className="flex items-start gap-3">
-        {icon && <IconChip icon={icon} tone={tone} />}
+      <CardHeader className="flex flex-wrap items-start gap-3">
+        {icon && <IconChip icon={icon} />}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <CardTitle className={cn(icon && "leading-8")}>{title}</CardTitle>
           {description && (
@@ -41,6 +41,7 @@ export function SummaryCard({
             <div className="text-xs text-muted-foreground">{aside}</div>
           )}
         </div>
+        {action && <div className="flex min-h-8 items-center">{action}</div>}
         {path && (
           <Link
             to={path}

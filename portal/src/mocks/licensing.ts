@@ -115,7 +115,7 @@ function savingsFor(server: ServerHealth): Finding[] {
   return found.filter(({ monthly }) => monthly > 0)
 }
 
-export type LicenseStatus = "At risk" | "Savings opportunity" | "OK"
+export type LicenseStatus = "Under-licensed" | "Savings opportunity" | "OK"
 
 // One server's license as it stands, with what could change.
 export type LicenseRow = {
@@ -126,6 +126,7 @@ export type LicenseRow = {
   code: string
   paidBy: string
   cores: number
+  memoryGb: number
   monthly: number
   status: LicenseStatus
   // The biggest single saving; they overlap, so they don't add up.
@@ -202,7 +203,7 @@ function build(platform: Platform): LicenseSummary {
       )
       risk = {
         monthly,
-        recommendation: `Change the billing code to ${code.label} (${code.code}) for ${formatMoney(monthly)} more a month, or cover its ${license.cores} cores with your own ${license.edition} licenses${spare > 0 ? ` (${spare} spare)` : ", which would need more bought"}.`,
+        recommendation: `Change the billing code to ${code.label} (${code.code}) for ${formatMoney(monthly)} more per month, or cover its ${license.cores} cores with your own ${license.edition} licenses${spare > 0 ? ` (${spare} spare)` : ", which would need more bought"}.`,
       }
       summary.risks.push({ server, monthly })
     }
@@ -213,11 +214,15 @@ function build(platform: Platform): LicenseSummary {
       environment: server.environment,
       edition: license.edition,
       code: license.usageOperation.code,
-      paidBy:
-        !paid && !license.billedEdition ? "Free" : own ? "Your own" : "AWS",
+      paidBy: !paid && !license.billedEdition ? "Free" : own ? "BYOL" : "AWS",
       cores: license.cores,
+      memoryGb: server.sizing.current.memoryGb,
       monthly: license.monthly,
-      status: risk ? "At risk" : findings.length ? "Savings opportunity" : "OK",
+      status: risk
+        ? "Under-licensed"
+        : findings.length
+          ? "Savings opportunity"
+          : "OK",
       savings: Math.max(0, ...findings.map(({ monthly }) => monthly)),
       findings,
       risk,

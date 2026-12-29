@@ -7,7 +7,7 @@ import { ServerHealth } from "@/pages/platform/health/server-health"
 export default function DashboardPage({ platform }: { platform: Platform }) {
   return (
     <>
-      <PageHeader section={platform} title="Dashboard" />
+      <PageHeader title="Dashboard" />
       {/* The key starts fresh when switching platforms. */}
       <ServerHealth key={platform} platform={platform} />
     </>

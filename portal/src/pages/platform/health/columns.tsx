@@ -6,11 +6,11 @@ import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   BellOffIcon,
+  WrenchIcon,
 } from "lucide-react"
 
-import { CellLink, EnvBadge, StatusDot } from "@/components/grid/cells"
+import { CellLink, EnvBadge } from "@/components/grid/cells"
 import { gridColumn, statusColumn } from "@/components/grid/column"
-import { Badge } from "@/components/reui/badge"
 import {
   Tooltip,
   TooltipContent,
@@ -36,11 +36,8 @@ import type { Platform } from "@/mocks/platforms"
 import { lastDay, type Snooze } from "@/mocks/snoozes"
 import type { HealthRow } from "@/pages/platform/health/issues"
 import { RowMenu, type SnoozeActions } from "@/pages/platform/health/row-menu"
-import {
-  healthBadges,
-  healthColors,
-  healthLabel,
-} from "@/pages/platform/health/status"
+import { HealthIcon } from "@/pages/platform/health/health-icon"
+import { healthColors, healthLabel } from "@/pages/platform/health/status"
 
 type HealthColumn = ColumnDef<DataGridFeatures, HealthRow>
 
@@ -149,11 +146,11 @@ function areaCell({
           snooze && "opacity-60"
         )}
       >
-        <StatusDot
+        <HealthIcon
+          state={state}
           label={
             problem ? `${healthLabel(state)}: ${label}` : healthLabel(state)
           }
-          color={healthColors[state]}
         />
         {extra}
         {snooze && (
@@ -174,9 +171,9 @@ function areaCell({
   )
 }
 
-// Planned work as a purple dot by the server's name, with the change in a
+// Planned work as a gray wrench by the server's name, with the change in a
 // tooltip.
-function maintenanceDot({ label, change }: Maintenance) {
+function maintenanceMark({ label, change }: Maintenance) {
   const lines = change
     ? [
         change.title,
@@ -190,7 +187,11 @@ function maintenanceDot({ label, change }: Maintenance) {
         render={<span tabIndex={0} />}
         className="cursor-default rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <StatusDot label={label} color="bg-maintenance" />
+        <WrenchIcon
+          role="img"
+          aria-label={label}
+          className="size-3.5 text-muted-foreground"
+        />
       </TooltipTrigger>
       <TooltipContent className="flex-col items-start gap-0.5">
         <span className="font-semibold">{label}</span>
@@ -216,9 +217,7 @@ const environmentRank: Record<string, number> = {
 }
 const criticalityRank: Record<string, number> = { High: 0, Medium: 1, Low: 2 }
 
-const dot = (state: HealthState) => (
-  <StatusDot label={healthLabel(state)} color={healthColors[state]} />
-)
+const dot = (state: HealthState) => <HealthIcon state={state} />
 
 const plainLabel = (state: HealthState, label: string) =>
   state === "OK" ? undefined : label
@@ -240,7 +239,7 @@ export function healthColumns(
         cell: ({ name, maintenance }) => (
           <span className="flex items-center gap-2">
             <CellLink to={serverPath(platform, name)}>{name}</CellLink>
-            {maintenance && maintenanceDot(maintenance)}
+            {maintenance && maintenanceMark(maintenance)}
           </span>
         ),
       }),
@@ -255,6 +254,7 @@ export function healthColumns(
     },
     {
       ...column("reachable", "Online", 80, {
+        centered: true,
         // DOME only knows it can't connect: the server may be up behind a
         // firewall change or an expired login.
         fullTitle: "Online: DOME can connect",
@@ -274,21 +274,29 @@ export function healthColumns(
     },
     {
       ...column("environment", "Environment", 110, {
+        centered: true,
         cell: ({ environment }) => <EnvBadge environment={environment} />,
       }),
       // Production first when ascending.
       accessorFn: ({ environment }) => environmentRank[environment] ?? 3,
     },
-    column("version", "Version", 90),
-    column("application", "App", 130, { fullTitle: "Application" }),
-    column("owner", "Owner", 125),
+    column("version", "Version", 90, { centered: true }),
+    column("application", "App", 130, {
+      centered: true,
+      fullTitle: "Application",
+    }),
+    column("owner", "Owner", 125, { centered: true }),
     {
-      ...column("criticality", "Crit", 75, { fullTitle: "Criticality" }),
+      ...column("criticality", "Crit", 75, {
+        centered: true,
+        fullTitle: "Criticality",
+      }),
       // High first when ascending.
       accessorFn: ({ criticality }) => criticalityRank[criticality] ?? 3,
     },
     {
       ...column("storage", "Disk", 120, {
+        centered: true,
         fullTitle: "Disk space and trend",
         cell: (row) =>
           areaCell({
@@ -310,6 +318,7 @@ export function healthColumns(
     },
     {
       ...column("haSummary", "HA/DR", 100, {
+        centered: true,
         fullTitle: "High availability and DR",
         cell: (row) =>
           row.ha.kind === "None" ? (
@@ -333,6 +342,7 @@ export function healthColumns(
     },
     {
       ...column("name", "Jobs", 90, {
+        centered: true,
         fullTitle: "Jobs and failures",
         cell: (row) => {
           const { total, failed, overdue } = row.jobs
@@ -354,6 +364,7 @@ export function healthColumns(
     },
     {
       ...column("name", "Backups", 100, {
+        centered: true,
         fullTitle: "Latest good backups",
         cell: (row) =>
           areaCell({
@@ -369,6 +380,7 @@ export function healthColumns(
     },
     {
       ...column("findings", "Security", 90, {
+        centered: true,
         fullTitle: "Security findings",
         cell: (row) => {
           const failed = row.checks.filter(({ passed }) => !passed)
@@ -389,6 +401,7 @@ export function healthColumns(
     },
     {
       ...column("name", "Age", 70, {
+        centered: true,
         fullTitle: "Age: how long the oldest problem has been open",
         cell: ({ openSince, isNew }) => {
           if (!openSince)
@@ -400,9 +413,7 @@ export function healthColumns(
                 render={<span tabIndex={0} />}
                 className="cursor-default rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Badge variant={healthBadges[state]} size="sm">
-                  {age(openSince)}
-                </Badge>
+                <span className="text-muted-foreground">{age(openSince)}</span>
               </TooltipTrigger>
               <TooltipContent className="flex-col items-start gap-0.5">
                 <span className="font-semibold">

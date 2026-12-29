@@ -43,7 +43,13 @@ export default function AddJobPage({ platform }: { platform: Platform }) {
 
   function add() {
     if (!definition) return
-    const result = addJob(platform, fits, definition, schedule.trim())
+    const result = addJob(
+      platform,
+      fits,
+      definition,
+      schedule.trim(),
+      choice.name.trim()
+    )
     toast.success(
       `Added ${definition.name} to ${plural(result.added, noun)}`,
       result.replaced || skipped
@@ -63,7 +69,6 @@ export default function AddJobPage({ platform }: { platform: Platform }) {
 
   const header = (
     <PageHeader
-      section={platform}
       crumbs={[{ label: "Jobs", to: back }]}
       title="Add a job"
       subtitle={

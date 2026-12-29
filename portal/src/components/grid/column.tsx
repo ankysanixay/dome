@@ -9,6 +9,7 @@ import {
   DataGridTableRowSelectAll,
 } from "@/components/reui/data-grid/data-grid-table"
 import { abbreviate } from "@/lib/abbreviate"
+import { cn } from "@/lib/utils"
 
 // A single-line column that shortens common values, such as Production.
 export function gridColumn<T extends object>(
@@ -50,7 +51,10 @@ export function gridColumn<T extends object>(
       const value = String(row.original[key] || "—")
       const short = abbreviate(value)
       return (
-        <div className="truncate" title={short === value ? undefined : value}>
+        <div
+          className={cn("truncate", centered && "text-center")}
+          title={short === value ? undefined : value}
+        >
           {short}
         </div>
       )

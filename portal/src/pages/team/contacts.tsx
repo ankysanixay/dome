@@ -25,7 +25,7 @@ export function ContactsPage() {
 
   return (
     <>
-      <PageHeader section="Team" title="Contacts">
+      <PageHeader title="Contacts">
         <Input
           type="search"
           aria-label="Search contacts"
@@ -38,7 +38,6 @@ export function ContactsPage() {
       <SummaryCard
         title="People"
         icon={page.icon}
-        tone={page.tone}
         aside={`${matches.length} of ${people.length}`}
       >
         <SimpleTable

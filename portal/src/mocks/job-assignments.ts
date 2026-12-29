@@ -27,6 +27,9 @@ export type ServerJob = {
   category: JobCategory
   type: string
   schedule: string
+  // What the team calls it. Unset means the suggested one, from the
+  // schedule and type: see suggestedJobName.
+  name?: string
   // Paused jobs stay set up but don't run.
   enabled: boolean
   addedBy: string
@@ -125,7 +128,8 @@ export function addJob(
   platform: Platform,
   servers: Server[],
   definition: JobDefinition,
-  schedule: string
+  schedule: string,
+  name?: string
 ) {
   const fits = servers.filter(({ version }) =>
     supportsVersion(definition, version)
@@ -142,6 +146,7 @@ export function addJob(
     category: definition.category,
     type: definition.type,
     schedule,
+    name: name || undefined,
     enabled: true,
     addedBy: "You",
     addedAt: new Date(),
@@ -149,6 +154,20 @@ export function addJob(
   update(platform, [...current.filter(({ id }) => !ids.has(id)), ...jobs])
   return { added: fits.length, replaced, skipped: servers.length - fits.length }
 }
+
+// A name from how often a job runs and what it does: Weekly Full, Daily
+// Differential, Log every 15 min.
+export function suggestedJobName(type: string, schedule: string) {
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+  if (days.some((day) => schedule.startsWith(day))) return `Weekly ${type}`
+  if (schedule.startsWith("Daily")) return `Daily ${type}`
+  if (schedule.startsWith("Monthly")) return `Monthly ${type}`
+  if (schedule.startsWith("Every")) return `${type} ${schedule.toLowerCase()}`
+  return type
+}
+
+export const jobNameOf = ({ name, type, schedule }: ServerJob) =>
+  name ?? suggestedJobName(type, schedule)
 
 export function removeJob(platform: Platform, job: ServerJob) {
   update(

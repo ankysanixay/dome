@@ -11,7 +11,7 @@ export default function PlatformActivityPage({
 }) {
   return (
     <>
-      <PageHeader section={platform} title="Activity" />
+      <PageHeader title="Activity" />
       {/* The key starts the grid fresh when switching platforms. */}
       <ActivityLog key={platform} entries={platformActivity(platform)} />
     </>

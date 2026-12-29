@@ -1,14 +1,12 @@
 import { addDays } from "date-fns"
-import { CalendarClockIcon, PhoneCallIcon } from "lucide-react"
+import { CalendarClockIcon } from "lucide-react"
 
 import { ContactLink } from "@/components/contact-link"
 import { PageHeader } from "@/components/page-header"
 import { SimpleTable } from "@/components/simple-table"
 import { TeamCalendar } from "@/components/team-calendar"
 import { Badge } from "@/components/reui/badge"
-import { StatTile } from "@/components/stat-tile"
-import { SummaryCard } from "@/components/summary-card"
-import { Person } from "@/components/person"
+import { SummaryCard, SummaryList, SummaryRow } from "@/components/summary-card"
 import { PersonPopover } from "@/components/person-popover"
 import { formatDayRange } from "@/lib/dates"
 import { navPage } from "@/lib/navigation"
@@ -34,10 +32,12 @@ const shifts = onCallWeeks.flatMap(({ start, end, primaryId, secondaryId }) =>
   }))
 )
 
+const onCallStyle = { icon: navPage("Team", "On-call").icon }
+
 const current = onCallWeeks[0]
 const people = [
-  { label: "Primary", personId: current.primaryId, tone: "rose" as const },
-  { label: "Secondary", personId: current.secondaryId, tone: "muted" as const },
+  { label: "Primary", personId: current.primaryId },
+  { label: "Secondary", personId: current.secondaryId },
 ].map((person) => ({
   ...person,
   phone: findPersonById(person.personId)?.phone,
@@ -46,36 +46,30 @@ const people = [
 export default function OnCallPage() {
   return (
     <>
-      <PageHeader section="Team" title="On-call" />
-      <div className="grid gap-4 md:grid-cols-2">
-        {people.map(({ label, personId, phone, tone }) => (
-          <StatTile
-            key={label}
-            label={`${label}, on call now`}
-            icon={PhoneCallIcon}
-            tone={tone}
-            value={
-              <PersonPopover id={personId}>
-                <Person name={personName(personId)} size="lg" />
-              </PersonPopover>
-            }
-            detail={
-              phone ? (
-                <ContactLink type="tel" value={phone} />
-              ) : (
-                "No phone number"
-              )
-            }
-          />
-        ))}
-      </div>
+      <PageHeader title="On-call" />
+      <SummaryCard title="On call now" {...onCallStyle}>
+        <SummaryList>
+          {people.map(({ label, personId, phone }) => (
+            <SummaryRow
+              key={label}
+              label={<PersonPopover id={personId} />}
+              detail={
+                <span className="flex flex-col items-end">
+                  <span className="text-foreground">{label}</span>
+                  {phone ? (
+                    <ContactLink type="tel" value={phone} />
+                  ) : (
+                    "No phone number"
+                  )}
+                </span>
+              }
+            />
+          ))}
+        </SummaryList>
+      </SummaryCard>
       {/* Shifts run Monday to Sunday, so each fits on one row. */}
-      <TeamCalendar events={shifts} weekStartsOn={1} />
-      <SummaryCard
-        title="Schedule"
-        icon={CalendarClockIcon}
-        tone={navPage("Team", "On-call").tone}
-      >
+      <TeamCalendar events={shifts} weekStartsOn={1} {...onCallStyle} />
+      <SummaryCard title="Schedule" icon={CalendarClockIcon}>
         <SimpleTable
           rows={onCallWeeks}
           rowKey={({ start }) => start.getTime()}

@@ -1,4 +1,4 @@
-import { toneFill, type Tone } from "@/lib/tones"
+import { toneSoft, type Tone } from "@/lib/tones"
 import { cn } from "@/lib/utils"
 
 // A thin bar showing a share, such as cores in use against those owned.
@@ -35,7 +35,7 @@ export function MeterBar({
       )}
     >
       <div
-        className={cn("h-full rounded-full", toneFill[tone])}
+        className={cn("h-full rounded-full", toneSoft[tone])}
         style={{ width: `${pct}%` }}
       />
     </div>

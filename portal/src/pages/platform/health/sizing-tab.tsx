@@ -1,14 +1,27 @@
 import { useMemo } from "react"
 
 import { DetailList } from "@/components/detail-list"
-import { DetailSection } from "@/components/detail-section"
+import {
+  ArrowRightLeftIcon,
+  CpuIcon,
+  GaugeIcon,
+  HardDriveIcon,
+  ReceiptTextIcon,
+  ServerIcon,
+} from "lucide-react"
+
+import { SummaryCard } from "@/components/summary-card"
 import { Badge } from "@/components/reui/badge"
 import { UsageChart } from "@/components/usage-chart"
 import { cn } from "@/lib/utils"
 import type { ServerHealth } from "@/mocks/health"
 import { formatMoney, type InstanceType } from "@/mocks/pricing"
 import { SIZING_DAYS, sizingLimits, usageSeries } from "@/mocks/sizing"
-import { MemorySection } from "@/pages/platform/health/memory-section"
+import { CheckIcon } from "@/pages/platform/health/check-list"
+import {
+  ChartStatus,
+  MemorySection,
+} from "@/pages/platform/health/memory-section"
 import { healthBadges } from "@/pages/platform/health/status"
 
 const percent = (value: number) => `${value}%`
@@ -30,7 +43,7 @@ function Comparison({ now, next }: { now: Option; next: Option }) {
     ["Disk limit", ({ type }) => `${type.ebsMBps} MB/s`],
     ["EC2", ({ type }) => formatMoney(type.monthly)],
     ["SQL license", ({ type, monthly }) => formatMoney(monthly - type.monthly)],
-    ["Total a month", ({ monthly }) => formatMoney(monthly)],
+    ["Total per month", ({ monthly }) => formatMoney(monthly)],
   ]
   return (
     <table className="w-full text-xs">
@@ -47,7 +60,7 @@ function Comparison({ now, next }: { now: Option; next: Option }) {
         {rows.map(([label, value]) => (
           <tr
             key={label}
-            className={cn(label === "Total a month" && "font-medium")}
+            className={cn(label === "Total per month" && "font-medium")}
           >
             <th scope="row" className="py-1.5 text-left font-normal">
               {label}
@@ -107,157 +120,197 @@ export function SizingTab({ server }: { server: ServerHealth }) {
         }
       : undefined
   const difference = sizing.monthlyNow - sizing.monthlySuggested
+  const failedChecks = sizing.memoryChecks.filter(({ passed }) => !passed)
 
+  // CPU, memory and disk on the left; the verdict, the instance and its
+  // license on the right.
   return (
-    <>
-      <DetailSection
-        title={sizing.verdict}
-        aside={
-          <Badge variant={healthBadges[sizing.state]} size="sm">
-            {current.name}
-          </Badge>
-        }
-      >
-        <ul className="flex flex-col gap-1.5 text-xs">
-          {sizing.reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      </DetailSection>
-      {next ? (
-        <DetailSection
-          title={
-            sizing.suggested ? "Suggested size" : "Suggested: Optimize CPUs"
-          }
-          aside={
-            <span className="text-xs font-medium">
-              {difference >= 0
-                ? `Saves ${formatMoney(difference)} a month`
-                : `Costs ${formatMoney(-difference)} more a month`}
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <SummaryCard
+          title="CPU"
+          icon={CpuIcon}
+          action={
+            <span className="text-xs text-muted-foreground">
+              {current.vcpus} vCPUs · last {SIZING_DAYS} days
             </span>
           }
         >
-          <Comparison now={now} next={next} />
-          {license.model === "License included" &&
-            sizing.verdict === "Over-sized" && (
-              <p className="text-xs text-muted-foreground">
-                AWS bills license-included SQL Server on the instance's full
-                vCPU count, so this saves through a smaller instance, not
-                Optimize CPUs.
-              </p>
-            )}
-        </DetailSection>
-      ) : (
-        <DetailSection title="Instance">
+          <UsageChart
+            label="CPU, busiest 5% each day"
+            points={series.cpu}
+            max={100}
+            formatValue={percent}
+            limit={{ value: sizingLimits.cpuHigh, label: "Busy" }}
+          />
+        </SummaryCard>
+        <MemorySection memory={memory} checks={sizing.memoryChecks}>
+          <UsageChart
+            label="Page life expectancy, lowest each day"
+            status={
+              <ChartStatus
+                checks={sizing.memoryChecks}
+                name="Page life expectancy"
+              />
+            }
+            points={series.ple}
+            max={pleMax}
+            formatValue={seconds}
+            limit={{ value: memory.pleTarget, label: "Target" }}
+          />
+          <UsageChart
+            label="Lazy writes a second, busiest 5% each day"
+            status={
+              <ChartStatus checks={sizing.memoryChecks} name="Lazy writes" />
+            }
+            points={series.lazy}
+            max={lazyMax}
+            formatValue={String}
+            limit={{ value: sizingLimits.lazyWrites, label: "Pressure" }}
+          />
+        </MemorySection>
+        <SummaryCard
+          title="Disk"
+          icon={HardDriveIcon}
+          action={
+            <span className="text-xs text-muted-foreground">
+              {current.ebsMBps} MB/s limit · last {SIZING_DAYS} days
+            </span>
+          }
+        >
+          <UsageChart
+            label="Disk throughput, share of the instance's limit"
+            points={series.ebs}
+            max={100}
+            formatValue={percent}
+            limit={{ value: sizingLimits.ebsHigh, label: "Near the limit" }}
+          />
+        </SummaryCard>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        <SummaryCard
+          title={sizing.verdict}
+          icon={GaugeIcon}
+          action={
+            <Badge variant={healthBadges[sizing.state]} size="sm">
+              {current.name}
+            </Badge>
+          }
+        >
+          <ul className="flex flex-col gap-1.5 text-xs">
+            {sizing.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+            {/* Failed memory checks need action whatever the size, so
+                they're listed here too; the Memory card has them all. */}
+            {failedChecks.map(({ check, detail }) => (
+              <li key={check} className="flex items-start gap-2">
+                <CheckIcon passed={false} className="size-3.5" />
+                <span>
+                  <span className="font-medium">{check}:</span> {detail}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </SummaryCard>
+        {next ? (
+          <SummaryCard
+            title={
+              sizing.suggested ? "Suggested size" : "Suggested: Optimize CPUs"
+            }
+            icon={ArrowRightLeftIcon}
+            action={
+              <span className="text-xs font-medium">
+                {difference >= 0
+                  ? `Saves ${formatMoney(difference)} per month`
+                  : `Costs ${formatMoney(-difference)} more per month`}
+              </span>
+            }
+          >
+            <Comparison now={now} next={next} />
+            {license.model === "License included" &&
+              sizing.verdict === "Over-sized" && (
+                <p className="text-xs text-muted-foreground">
+                  AWS bills license-included SQL Server on the instance's full
+                  vCPU count, so this saves through a smaller instance, not
+                  Optimize CPUs.
+                </p>
+              )}
+          </SummaryCard>
+        ) : (
+          <SummaryCard title="Instance" icon={ServerIcon}>
+            <DetailList
+              details={[
+                ["Instance type", current.name],
+                ["vCPUs", String(current.vcpus)],
+                ["Memory", `${current.memoryGb} GB`],
+                ["Disk limit", `${current.ebsMBps} MB/s`],
+                ["EC2 per month", formatMoney(current.monthly)],
+                ["SQL license per month", formatMoney(license.monthly)],
+              ]}
+            />
+          </SummaryCard>
+        )}
+        <SummaryCard
+          title="License"
+          icon={ReceiptTextIcon}
+          className="bg-muted/50"
+          action={
+            license.billing !== "Matches" && (
+              <Badge
+                variant={
+                  license.billing === "Under-licensed"
+                    ? "destructive-light"
+                    : "warning-light"
+                }
+                size="sm"
+              >
+                {license.billing}
+              </Badge>
+            )
+          }
+        >
+          {license.billing !== "Matches" && (
+            <p className="text-xs">
+              AWS bills {license.billedEdition} but {license.edition} is
+              installed.{" "}
+              {license.billing === "Overpaying"
+                ? "Change the billing code to stop paying for the difference."
+                : "It needs a license of its own, or the right billing code."}
+            </p>
+          )}
           <DetailList
             details={[
-              ["Instance type", current.name],
-              ["vCPUs", String(current.vcpus)],
-              ["Memory", `${current.memoryGb} GB`],
-              ["Disk limit", `${current.ebsMBps} MB/s`],
-              ["EC2 a month", formatMoney(current.monthly)],
-              ["SQL license a month", formatMoney(license.monthly)],
+              ["Edition installed", license.edition],
+              [
+                "AWS billing code",
+                `${license.usageOperation.code}: ${license.usageOperation.label}`,
+              ],
+              [
+                "Paid by",
+                license.edition === "Developer"
+                  ? "Free for non-production"
+                  : license.model,
+              ],
+              ["Cores licensed", String(license.cores)],
+              ["Per month", formatMoney(license.monthly)],
+              [
+                "Enterprise features used",
+                license.enterpriseFeatures.join(", ") ||
+                  (license.edition === "Enterprise" ? "None" : "—"),
+              ],
+              [
+                "Passive secondary",
+                !license.passive
+                  ? "No"
+                  : license.model === "Bring your own"
+                    ? "Yes, free with Software Assurance"
+                    : "Yes, but license included still bills it",
+              ],
             ]}
           />
-        </DetailSection>
-      )}
-      <MemorySection memory={memory} checks={sizing.memoryChecks} />
-      <DetailSection
-        title="Usage"
-        aside={
-          <span className="text-xs text-muted-foreground">
-            Last {SIZING_DAYS} days
-          </span>
-        }
-        className="gap-5"
-      >
-        <UsageChart
-          label="CPU, busiest 5% each day"
-          points={series.cpu}
-          max={100}
-          formatValue={percent}
-          limit={{ value: sizingLimits.cpuHigh, label: "Busy" }}
-        />
-        <UsageChart
-          label="Page life expectancy, lowest each day"
-          points={series.ple}
-          max={pleMax}
-          formatValue={seconds}
-          limit={{ value: memory.pleTarget, label: "Target" }}
-        />
-        <UsageChart
-          label="Lazy writes a second, busiest 5% each day"
-          points={series.lazy}
-          max={lazyMax}
-          formatValue={String}
-          limit={{ value: sizingLimits.lazyWrites, label: "Pressure" }}
-        />
-        <UsageChart
-          label="Disk throughput, share of the instance's limit"
-          points={series.ebs}
-          max={100}
-          formatValue={percent}
-          limit={{ value: sizingLimits.ebsHigh, label: "Near the limit" }}
-        />
-      </DetailSection>
-      <DetailSection
-        title="License"
-        muted
-        aside={
-          license.billing !== "Matches" && (
-            <Badge
-              variant={
-                license.billing === "Under-licensed"
-                  ? "destructive-light"
-                  : "warning-light"
-              }
-              size="sm"
-            >
-              {license.billing}
-            </Badge>
-          )
-        }
-      >
-        {license.billing !== "Matches" && (
-          <p className="text-xs">
-            AWS bills {license.billedEdition} but {license.edition} is
-            installed.{" "}
-            {license.billing === "Overpaying"
-              ? "Change the billing code to stop paying for the difference."
-              : "It needs a license of its own, or the right billing code."}
-          </p>
-        )}
-        <DetailList
-          details={[
-            ["Edition installed", license.edition],
-            [
-              "AWS billing code",
-              `${license.usageOperation.code}: ${license.usageOperation.label}`,
-            ],
-            [
-              "Paid by",
-              license.edition === "Developer"
-                ? "Free for non-production"
-                : license.model,
-            ],
-            ["Cores licensed", String(license.cores)],
-            ["A month", formatMoney(license.monthly)],
-            [
-              "Enterprise features used",
-              license.enterpriseFeatures.join(", ") ||
-                (license.edition === "Enterprise" ? "None" : "—"),
-            ],
-            [
-              "Passive secondary",
-              !license.passive
-                ? "No"
-                : license.model === "Bring your own"
-                  ? "Yes, free with Software Assurance"
-                  : "Yes, but license included still bills it",
-            ],
-          ]}
-        />
-      </DetailSection>
-    </>
+        </SummaryCard>
+      </div>
+    </div>
   )
 }

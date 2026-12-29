@@ -408,7 +408,7 @@ function ScriptList({ platform }: { platform: Platform }) {
       <Card className="min-w-0 gap-3 px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="flex min-w-0 items-start gap-3">
-            <IconChip icon={page.icon} tone={page.tone} />
+            <IconChip icon={page.icon} />
             <div className="flex min-w-0 flex-col gap-1">
               <h2 className="font-semibold">{selected.name}</h2>
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
@@ -501,7 +501,7 @@ function ScriptList({ platform }: { platform: Platform }) {
 export default function ScriptsPage({ platform }: { platform: Platform }) {
   return (
     <>
-      <PageHeader section={platform} title="Scripts">
+      <PageHeader title="Scripts">
         <Button
           size="sm"
           onClick={() => toast("Adding scripts isn't in the mockup yet.")}

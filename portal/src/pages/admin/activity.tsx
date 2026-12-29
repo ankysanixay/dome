@@ -7,7 +7,7 @@ import { teamActivity } from "@/mocks/activity"
 export default function TeamActivityPage() {
   return (
     <>
-      <PageHeader section="Admin" title="Activity" />
+      <PageHeader title="Activity" />
       <ActivityLog entries={teamActivity} />
     </>
   )

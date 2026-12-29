@@ -18,14 +18,10 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import type { Tone } from "@/lib/tones"
-
 export type NavPage = {
   title: string
   path: string
   icon: LucideIcon
-  // The color of the page's icon on cards and tiles that sum it up.
-  tone: Tone
   // Sidebar heading; pages without one go under the section's title.
   group?: string
 }
@@ -51,36 +47,31 @@ function platform(title: string, path: string, onboarded = false): NavSection {
     icon: DatabaseIcon,
     // Dashboard first, then alphabetical; Activity under System.
     pages: [
-      { title: "Dashboard", path, icon: LayoutDashboardIcon, tone: "indigo" },
+      { title: "Dashboard", path, icon: LayoutDashboardIcon },
       {
         title: "Inventory",
         path: `${path}/inventory`,
         icon: ServerIcon,
-        tone: "teal",
       },
       {
         title: "Jobs",
         path: `${path}/jobs`,
         icon: ListChecksIcon,
-        tone: "indigo",
       },
       {
         title: "Licensing",
         path: `${path}/licensing`,
         icon: FileBadgeIcon,
-        tone: "sky",
       },
       {
         title: "Scripts",
         path: `${path}/scripts`,
         icon: FileCodeIcon,
-        tone: "amber",
       },
       {
         title: "Activity",
         path: `${path}/activity`,
         icon: ActivityIcon,
-        tone: "teal",
         group: "System",
       },
     ],
@@ -97,38 +88,32 @@ export const teamSection: NavSection = {
       title: "Dashboard",
       path: "/",
       icon: LayoutDashboardIcon,
-      tone: "indigo",
     },
     // Alphabetical, like the platform pages.
     {
       title: "Announcements",
       path: "/announcements",
       icon: MegaphoneIcon,
-      tone: "amber",
     },
     {
       title: "Contacts",
       path: "/contacts",
       icon: ContactIcon,
-      tone: "sky",
     },
     {
       title: "On-call",
       path: "/on-call",
       icon: PhoneCallIcon,
-      tone: "rose",
     },
     {
       title: "PTO calendar",
       path: "/pto-calendar",
       icon: TreePalmIcon,
-      tone: "teal",
     },
     {
       title: "Change calendar",
       path: "/change-calendar",
       icon: CalendarClockIcon,
-      tone: "sky",
     },
   ],
 }
@@ -147,19 +132,17 @@ export const navSections: NavSection[] = [
     onboarded: true,
     icon: ShieldIcon,
     pages: [
-      { title: "API keys", path: "/admin", icon: KeyRoundIcon, tone: "amber" },
-      { title: "Roles", path: "/admin/roles", icon: UsersIcon, tone: "teal" },
+      { title: "API keys", path: "/admin", icon: KeyRoundIcon },
+      { title: "Roles", path: "/admin/roles", icon: UsersIcon },
       {
         title: "Settings",
         path: "/admin/settings",
         icon: SettingsIcon,
-        tone: "muted",
       },
       {
         title: "Activity",
         path: "/admin/activity",
         icon: ActivityIcon,
-        tone: "teal",
         group: "System",
       },
     ],

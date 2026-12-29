@@ -13,7 +13,7 @@ export function PlaceholderPage({
 }) {
   return (
     <>
-      <PageHeader section={section.title} title={page.title} />
+      <PageHeader title={page.title} />
       {section.onboarded ? (
         <EmptyState icon={ConstructionIcon} title="Not built yet">
           The {page.title} page is still to come.

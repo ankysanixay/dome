@@ -56,7 +56,6 @@ export default function NewAnnouncementPage() {
   return (
     <>
       <PageHeader
-        section="Team"
         crumbs={[{ label: "Announcements", to: back }]}
         title="Post announcement"
       />

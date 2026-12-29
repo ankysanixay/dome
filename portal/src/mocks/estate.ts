@@ -36,6 +36,13 @@ export type HaMembership = {
   databases: string[]
   // The other instances, by ID. Replicas outside the inventory are left out.
   partners: string[]
+  // Every replica, this one included, and the group's recovery times.
+  replicas: Replica[]
+  listener?: string
+  rpoMinutes?: number
+  rtoMinutes?: number
+  rpoTarget?: number
+  lastFailoverTest?: Date
 }
 
 export type DatabaseState = "Online" | "Restoring"
@@ -206,6 +213,7 @@ function memberships(
       role: ha.role as HaMembership["role"],
       state: ha.state,
       databases: [],
+      replicas: ha.replicas,
       partners: ha.replicas
         .filter(({ name }) => name !== server.name)
         .map(({ name }) => instanceOf(name))
@@ -363,14 +371,22 @@ function build(): Estate {
       collation: "SQL_Latin1_General_CP1_CI_AS",
       serviceAccount,
       maxServerMemoryGb: server.sizing.memory.maxServerMemoryGb,
-      ha: ha.map(({ kind, name, role, state, databases, partners }) => ({
-        kind,
-        name,
-        role,
-        state,
-        databases,
-        partners,
-      })),
+      ha: ha.map(
+        ({ kind, name, role, state, databases, partners, source }) => ({
+          kind,
+          name,
+          role,
+          state,
+          databases,
+          partners,
+          replicas: source.replicas,
+          listener: source.listener,
+          rpoMinutes: source.rpoMinutes,
+          rtoMinutes: source.rtoMinutes,
+          rpoTarget: source.rpoTarget,
+          lastFailoverTest: source.lastFailoverTest,
+        })
+      ),
       haState: worst(ha.map(({ state }) => state)),
       databases,
       checks: server.checks,
@@ -426,6 +442,17 @@ function build(): Estate {
                   from: source.replicas[0].name,
                   to: source.replicas[1].name,
                   reason: "Patching" as const,
+                },
+              ]
+            : []),
+          // A group in trouble failed over on its own recently.
+          ...(source.state !== "OK"
+            ? [
+                {
+                  at: ago(((index % 5) + 2) * DAY + 3 * 60 * MINUTE),
+                  from: source.replicas[0].name,
+                  to: source.replicas[1].name,
+                  reason: "Unplanned" as const,
                 },
               ]
             : []),

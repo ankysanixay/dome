@@ -1,4 +1,10 @@
 import { useMemo } from "react"
+import {
+  KeyRoundIcon,
+  UserIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react"
 
 import { StatusLabel } from "@/components/grid/cells"
 import { gridColumn } from "@/components/grid/column"
@@ -7,10 +13,15 @@ import { useGrid, type GridFilter } from "@/components/grid/use-grid"
 import { Badge } from "@/components/reui/badge"
 import { formatTime, timeAgo } from "@/lib/dates"
 import { cn } from "@/lib/utils"
-import { isUnused, UNUSED_DAYS, type Login } from "@/mocks/access"
+import {
+  isUnused,
+  UNUSED_DAYS,
+  type Login,
+  type LoginType,
+} from "@/mocks/access"
 import { healthText } from "@/pages/platform/health/status"
 
-// What needs a look about a login, worst first.
+// Warnings about a login, worst first.
 function loginFlags(login: Login) {
   return [
     login.name === "sa" &&
@@ -29,14 +40,64 @@ function loginFlags(login: Login) {
   }[]
 }
 
+// What kind of login it is, shown before its name.
+const typeIcons: Record<LoginType, LucideIcon> = {
+  "Windows user": UserIcon,
+  "Windows group": UsersIcon,
+  "SQL login": KeyRoundIcon,
+}
+
 const column = gridColumn<Login>
 
 const columns = [
   {
     ...column("name", "Login", 230, {
-      cell: ({ name }) => <span className="font-medium">{name}</span>,
+      cell: ({ name, type, disabled }) => {
+        const Icon = typeIcons[type]
+        return (
+          <span className="flex min-w-0 items-center gap-2">
+            <Icon
+              role="img"
+              aria-label={type}
+              className="size-4 shrink-0 text-muted-foreground"
+            >
+              <title>{type}</title>
+            </Icon>
+            <span className="truncate font-medium">{name}</span>
+            {disabled && (
+              <Badge variant="neutral-light" size="sm">
+                Disabled
+              </Badge>
+            )}
+          </span>
+        )
+      },
     }),
     enableHiding: false,
+  },
+  {
+    ...column("name", "Warnings", 240, {
+      fullTitle: "What needs a look",
+      cell: (login) => {
+        const flags = loginFlags(login)
+        return flags.length ? (
+          <span className="flex gap-1">
+            {flags.map(({ label, variant }) => (
+              <Badge key={label} variant={variant} size="sm">
+                {label}
+              </Badge>
+            ))}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )
+      },
+    }),
+    id: "flags",
+    accessorFn: (login: Login) =>
+      loginFlags(login)
+        .map(({ label }) => label)
+        .join(", "),
   },
   column("type", "Type", 125),
   {
@@ -67,7 +128,7 @@ const columns = [
       cell: ({ disabled }) => (
         <StatusLabel
           label={disabled ? "Disabled" : "Enabled"}
-          color={disabled ? "bg-muted-foreground/50" : "bg-success"}
+          color="bg-muted-foreground/50"
         />
       ),
     }),
@@ -120,25 +181,6 @@ const columns = [
     }),
     accessorFn: ({ created }: Login) => created.getTime(),
   },
-  {
-    ...column("name", "Flags", 260, {
-      fullTitle: "What needs a look",
-      cell: (login) => (
-        <span className="flex gap-1">
-          {loginFlags(login).map(({ label, variant }) => (
-            <Badge key={label} variant={variant} size="sm">
-              {label}
-            </Badge>
-          ))}
-        </span>
-      ),
-    }),
-    id: "flags",
-    accessorFn: (login: Login) =>
-      loginFlags(login)
-        .map(({ label }) => label)
-        .join(", "),
-  },
 ]
 
 const filters: GridFilter<Login>[] = [
@@ -155,7 +197,7 @@ const filters: GridFilter<Login>[] = [
   },
   {
     key: "flags",
-    title: "Flags",
+    title: "Warnings",
     value: (login) => (loginFlags(login).length ? "Needs a look" : "None"),
   },
 ]
@@ -181,8 +223,17 @@ export function LoginsGrid({ logins }: { logins: Login[] }) {
     getRowId: ({ name }) => name,
     filters,
     phoneColumns,
-    hiddenColumns: ["created"],
+    // Room for it beside the summary card; Columns brings these back.
+    // Type and Status show in the Login column, as an icon and a Disabled
+    // lozenge.
+    hiddenColumns: [
+      "type",
+      "disabled",
+      "passwordPolicy",
+      "databases",
+      "created",
+    ],
     pinStart: ["name"],
   })
-  return <GridCard {...grid.cardProps} noun="logins" />
+  return <GridCard {...grid.cardProps} noun="logins" autoWidth />
 }

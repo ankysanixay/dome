@@ -524,10 +524,6 @@ export function buildSizing(
   const settingWrong = !checks.find(
     ({ check }) => check === "Max server memory"
   )!.passed
-  if (settingWrong)
-    reasons.push(
-      `Set max server memory to ${memory.recommendedMaxGb} GB, whatever the size.`
-    )
   if ((under || over) && ha.kind !== "None")
     reasons.push(
       ha.role === "Secondary"

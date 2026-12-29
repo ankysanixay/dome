@@ -1,10 +1,17 @@
+import {
+  KeyRoundIcon,
+  UserIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react"
+
 import { gridColumn } from "@/components/grid/column"
 import { GridCard } from "@/components/grid/grid-card"
 import { useGrid, type GridFilter } from "@/components/grid/use-grid"
 import { Badge } from "@/components/reui/badge"
-import { staffAccounts, type DatabaseUser } from "@/mocks/access"
+import { staffAccounts, type DatabaseUser, type UserType } from "@/mocks/access"
 
-// What needs a look about a user.
+// Warnings about a user, worst first.
 function userFlags(user: DatabaseUser) {
   return [
     user.orphaned && { label: "Orphaned", variant: "destructive-light" },
@@ -33,12 +40,73 @@ const listCell = (items: string[]) =>
     <span className="text-muted-foreground">—</span>
   )
 
+// What kind of user it is, shown before its name.
+const typeIcons: Record<UserType, LucideIcon> = {
+  "Windows user": UserIcon,
+  "Windows group": UsersIcon,
+  "SQL user": KeyRoundIcon,
+}
+
+// The login it maps to, under the user's name.
+function loginOf({ login, orphaned, name }: DatabaseUser) {
+  if (orphaned)
+    return <span className="text-destructive-foreground">No login</span>
+  if (!login) return name === "guest" ? "Built in" : "No login"
+  return login === name ? null : `Login ${login}`
+}
+
 const columns = [
   {
-    ...column("name", "User", 200, {
-      cell: ({ name }) => <span className="font-medium">{name}</span>,
+    ...column("name", "User", 250, {
+      cell: (user) => {
+        const Icon = typeIcons[user.type]
+        const login = loginOf(user)
+        return (
+          <span className="flex min-w-0 items-center gap-2">
+            <Icon
+              role="img"
+              aria-label={user.type}
+              className="size-4 shrink-0 text-muted-foreground"
+            >
+              <title>{user.type}</title>
+            </Icon>
+            <span className="min-w-0">
+              <span className="block truncate font-medium">{user.name}</span>
+              {login && (
+                <span className="block truncate text-muted-foreground">
+                  {login}
+                </span>
+              )}
+            </span>
+          </span>
+        )
+      },
     }),
     enableHiding: false,
+  },
+  {
+    ...column("name", "Warnings", 190, {
+      fullTitle: "What needs a look",
+      cell: (user) => {
+        const flags = userFlags(user)
+        return flags.length ? (
+          <span className="flex gap-1">
+            {flags.map(({ label, variant }) => (
+              <Badge key={label} variant={variant} size="sm">
+                {label}
+              </Badge>
+            ))}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )
+      },
+    }),
+    id: "flags",
+    accessorFn: (user: DatabaseUser) =>
+      userFlags(user)
+        .map(({ label }) => label)
+        .join(", "),
   },
   {
     ...column("login", "Login", 200, {
@@ -69,25 +137,6 @@ const columns = [
     }),
     accessorFn: ({ permissions }: DatabaseUser) => permissions.join(", "),
   },
-  {
-    ...column("name", "Flags", 200, {
-      fullTitle: "What needs a look",
-      cell: (user) => (
-        <span className="flex gap-1">
-          {userFlags(user).map(({ label, variant }) => (
-            <Badge key={label} variant={variant} size="sm">
-              {label}
-            </Badge>
-          ))}
-        </span>
-      ),
-    }),
-    id: "flags",
-    accessorFn: (user: DatabaseUser) =>
-      userFlags(user)
-        .map(({ label }) => label)
-        .join(", "),
-  },
 ]
 
 const filters: GridFilter<DatabaseUser>[] = [
@@ -99,7 +148,7 @@ const filters: GridFilter<DatabaseUser>[] = [
   },
   {
     key: "flags",
-    title: "Flags",
+    title: "Warnings",
     value: (user) => (userFlags(user).length ? "Needs a look" : "None"),
   },
 ]
@@ -114,7 +163,10 @@ export function UsersGrid({ users }: { users: DatabaseUser[] }) {
     getRowId: ({ name }) => name,
     filters,
     phoneColumns,
+    // Login and Type show in the User column, as a second line and an
+    // icon. Columns brings them back.
+    hiddenColumns: ["login", "type"],
     pinStart: ["name"],
   })
-  return <GridCard {...grid.cardProps} noun="users" />
+  return <GridCard {...grid.cardProps} noun="users" autoWidth />
 }

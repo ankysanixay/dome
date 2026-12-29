@@ -1308,6 +1308,15 @@ export const jobLibrary: Record<Platform, JobDefinition[]> = {
   Snowflake: [...snowflake, ...snowflakeOther],
 }
 
+// A script for one version, and which revision: Full backup SQL 2012 v1.
+export function scriptNameFor(definition: JobDefinition, version: string) {
+  const what =
+    definition.category === "Backup"
+      ? `${definition.type} backup`
+      : definition.type
+  return `${what} SQL ${version} v${definition.history[0].number}`
+}
+
 export const supportsVersion = (definition: JobDefinition, version: string) =>
   !definition.versions.length || definition.versions.includes(version)
 

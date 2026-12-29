@@ -8,8 +8,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { cn } from "@/lib/utils"
 
-export type Column<T> = { header: string; cell: (row: T) => ReactNode }
+export type Column<T> = {
+  header: string
+  cell: (row: T) => ReactNode
+  // Short values, such as counts and icons, read better centered.
+  align?: "center"
+}
 
 // A table where there's room for one, otherwise a list of labelled entries
 // headed by the first column.
@@ -54,16 +60,27 @@ export function SimpleTable<T>({
         <Table>
           <TableHeader>
             <TableRow>
-              {columns.map(({ header }) => (
-                <TableHead key={header}>{header}</TableHead>
+              {columns.map(({ header, align }) => (
+                <TableHead
+                  key={header}
+                  className={cn(align === "center" && "text-center")}
+                >
+                  {header}
+                </TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
               <TableRow key={rowKey(row)}>
-                {columns.map(({ header, cell }) => (
-                  <TableCell key={header} className="whitespace-normal">
+                {columns.map(({ header, cell, align }) => (
+                  <TableCell
+                    key={header}
+                    className={cn(
+                      "whitespace-normal",
+                      align === "center" && "text-center"
+                    )}
+                  >
                     {cell(row)}
                   </TableCell>
                 ))}

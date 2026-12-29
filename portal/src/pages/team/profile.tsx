@@ -32,11 +32,8 @@ import { TextLink } from "@/pages/platform/inventory/object-page"
 
 const contactsCrumb: Crumb = { label: "Contacts", to: "/contacts" }
 
-// A card's icon and color, the same as its page's in the sidebar.
-const cardStyle = (title: string) => {
-  const { icon, tone } = navPage("Team", title)
-  return { icon, tone }
-}
+// A card's icon, the same as its page's in the sidebar.
+const cardStyle = (title: string) => ({ icon: navPage("Team", title).icon })
 
 // A row for a card with nothing to list.
 function NoneRow({ children }: { children: ReactNode }) {
@@ -54,7 +51,7 @@ export default function ProfilePage() {
   if (!person) {
     return (
       <>
-        <PageHeader section="Team" crumbs={[contactsCrumb]} title="Not found" />
+        <PageHeader crumbs={[contactsCrumb]} title="Not found" />
         <EmptyState icon={SearchXIcon} title="No one with that ID">
           They may have left the directory.{" "}
           <TextLink to="/contacts">Back to Contacts</TextLink>
@@ -86,7 +83,6 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeader
-        section="Team"
         crumbs={[contactsCrumb]}
         title={name}
         status={<PersonStatus id={id} />}
@@ -94,7 +90,7 @@ export default function ProfilePage() {
       {/* Two columns rather than a grid, so short cards don't leave gaps. */}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
-          <SummaryCard title="Contact" icon={UserIcon} tone="indigo">
+          <SummaryCard title="Contact" icon={UserIcon}>
             <div className="flex items-center gap-3">
               <PersonAvatar name={name} size="lg" />
               <div className="flex min-w-0 flex-col">

@@ -1,11 +1,6 @@
 import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import {
-  CircleCheckIcon,
-  GlobeIcon,
-  PlusIcon,
-  TriangleAlertIcon,
-} from "lucide-react"
+import { AppWindowIcon, GlobeIcon, LayersIcon, PlusIcon } from "lucide-react"
 
 import { GridCard } from "@/components/grid/grid-card"
 import { useGrid, type GridFilter } from "@/components/grid/use-grid"
@@ -14,7 +9,6 @@ import { StatTile } from "@/components/stat-tile"
 import { Button } from "@/components/ui/button"
 import { plural } from "@/lib/format"
 import { navPage, serverPath } from "@/lib/navigation"
-import { findServerHealth } from "@/mocks/estate"
 import type { Platform } from "@/mocks/platforms"
 import {
   NONE,
@@ -24,7 +18,7 @@ import {
   useInventory,
   type InventoryItem,
 } from "@/mocks/inventory"
-import { healthLabel } from "@/pages/platform/health/status"
+import { sqlLifecycle } from "@/mocks/health"
 import { inventoryColumns } from "@/pages/platform/inventory/columns"
 import {
   ItemDialog,
@@ -37,7 +31,6 @@ const phoneColumns = ["name", "status", "actions"]
 const hiddenColumns = [
   "instanceId",
   "region",
-  "criticality",
   "costCenter",
   "compliance",
   "zone",
@@ -59,6 +52,13 @@ const filterOn = (
   value: (item) => String(item[key]),
 })
 
+// SQL Server versions Microsoft no longer supports, as of page load.
+const unsupportedSqlVersions = new Set(
+  Object.entries(sqlLifecycle)
+    .filter(([, { supportEnds }]) => supportEnds.getTime() < Date.now())
+    .map(([version]) => version)
+)
+
 // Headline counts over the grid. They follow edits made on the page.
 function InventoryTiles({
   items,
@@ -71,54 +71,65 @@ function InventoryTiles({
 }) {
   const page = navPage(platform, "Inventory")
   const summary = useMemo(() => {
-    const by = (status: InventoryItem["status"]) =>
-      items.filter((item) => item.status === status).length
     const active = items.filter(({ status }) => status !== "Inactive")
+    const known = (values: string[]) =>
+      new Set(values.filter((value) => value !== NONE))
+    const versions = active.map(({ version }) => version)
+    const counts = versions.reduce<Record<string, number>>(
+      (all, version) => ({ ...all, [version]: (all[version] ?? 0) + 1 }),
+      {}
+    )
     return {
+      active: active.length,
       production: active.filter(
         ({ environment }) => environment === "Production"
       ).length,
-      active: active.length,
-      healthy: by("Healthy"),
-      degraded: by("Degraded"),
-      down: by("Down"),
-      maintenance: by("Maintenance"),
-      inactive: by("Inactive"),
-      regions: new Set(
-        active.map(({ region }) => region).filter((region) => region !== NONE)
-      ).size,
+      inactive: items.length - active.length,
+      versions: known(versions).size,
+      // The version most of the estate runs.
+      common: Object.entries(counts)
+        .filter(([version]) => version !== NONE)
+        .sort((a, b) => b[1] - a[1])[0]?.[0],
+      // Only SQL Server's support dates are known so far.
+      unsupported:
+        platform === "SQL Server"
+          ? versions.filter((version) => unsupportedSqlVersions.has(version))
+              .length
+          : undefined,
+      apps: known(active.map(({ application }) => application)).size,
+      owners: known(active.map(({ owner }) => owner)).size,
+      regions: known(active.map(({ region }) => region)).size,
       undiscovered: active.filter(({ lastDiscovered }) => !lastDiscovered)
         .length,
     }
-  }, [items])
-  const problems = summary.degraded + summary.down
+  }, [items, platform])
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatTile
         label={`${noun[0].toUpperCase()}${noun.slice(1)}s`}
         icon={page.icon}
-        tone={page.tone}
         value={summary.active.toLocaleString()}
         detail={`${summary.production} in production, ${summary.inactive} inactive`}
       />
       <StatTile
-        label="Healthy"
-        icon={CircleCheckIcon}
-        tone="success"
-        value={String(summary.healthy)}
-        detail={`${Math.round((summary.healthy / Math.max(1, summary.active)) * 100)}% of active`}
+        label="Versions"
+        icon={LayersIcon}
+        value={String(summary.versions)}
+        detail={
+          summary.unsupported !== undefined
+            ? `${plural(summary.unsupported, noun)} out of support`
+            : summary.common && `Most run ${summary.common}`
+        }
       />
       <StatTile
-        label="Need attention"
-        icon={TriangleAlertIcon}
-        tone={summary.down ? "destructive" : problems ? "warning" : "success"}
-        value={String(problems)}
-        detail={`${summary.down} down, ${summary.degraded} degraded, ${summary.maintenance} in maintenance`}
+        label="Applications"
+        icon={AppWindowIcon}
+        value={String(summary.apps)}
+        detail={`Owned by ${plural(summary.owners, "team")}`}
       />
       <StatTile
         label="AWS regions"
         icon={GlobeIcon}
-        tone="sky"
         value={String(summary.regions)}
         detail={
           summary.undiscovered
@@ -149,25 +160,15 @@ function InventoryGrid({ platform }: { platform: Platform }) {
   const filters = useMemo(
     () => [
       filterOn("status", "Status"),
-      ...(platform === "SQL Server"
-        ? [
-            {
-              key: "health",
-              title: "Health",
-              value: ({ name }: InventoryItem) => {
-                const server = findServerHealth(platform, name)
-                return server ? healthLabel(server.status) : "Not checked"
-              },
-            },
-          ]
-        : []),
       filterOn("environment", "Environment"),
       isSnowflake
         ? filterOn("edition", "Edition")
         : filterOn("version", "Version"),
+      filterOn("application", "App"),
+      filterOn("owner", "Owner"),
       filterOn("region", "AWS Region"),
     ],
-    [isSnowflake, platform]
+    [isSnowflake]
   )
 
   const columns = useMemo(
@@ -234,7 +235,7 @@ function InventoryGrid({ platform }: { platform: Platform }) {
 export default function InventoryPage({ platform }: { platform: Platform }) {
   return (
     <>
-      <PageHeader section={platform} title="Inventory" />
+      <PageHeader title="Inventory" />
       {/* The key starts fresh when switching platforms. */}
       <InventoryGrid key={platform} platform={platform} />
     </>

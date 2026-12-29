@@ -4,7 +4,6 @@ import { Link, useLocation } from "react-router-dom"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { navSections } from "@/lib/navigation"
 import { toggleStarred, useStarred } from "@/lib/starred"
 import { cn } from "@/lib/utils"
 
@@ -47,17 +46,15 @@ export type Crumb = { label: string; to?: string }
 // Breadcrumbs and page actions above a large title, with the page's own
 // actions on the right.
 export function PageHeader({
-  section,
   title,
   crumbs = [],
   status,
   subtitle,
   children,
 }: {
-  section: string
   title: string
-  // The pages between the section and this one, such as Inventory and the
-  // server for a database.
+  // The pages before this one, such as Inventory and the server for a
+  // database. Every trail starts at a page, not at its section.
   crumbs?: Crumb[]
   // A lozenge beside the title, as Confluence shows a page's status.
   status?: ReactNode
@@ -66,28 +63,15 @@ export function PageHeader({
   // Actions shown on the right.
   children?: ReactNode
 }) {
-  // Platforms and Admin link back to their first page.
-  const path = navSections.find((nav) => nav.title === section)?.path
+  const trail = crumbs
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <nav aria-label="Breadcrumbs" className="min-w-0">
           <ol className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
-            <li className="truncate">
-              {path ? (
-                <Link
-                  to={path}
-                  className="hover:text-foreground hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : (
-                section
-              )}
-            </li>
-            {crumbs.map(({ label, to }) => (
+            {trail.map(({ label, to }, index) => (
               <Fragment key={label}>
-                <li aria-hidden>/</li>
+                {index > 0 && <li aria-hidden>/</li>}
                 <li className="truncate">
                   {to ? (
                     <Link
@@ -102,7 +86,7 @@ export function PageHeader({
                 </li>
               </Fragment>
             ))}
-            <li aria-hidden>/</li>
+            {trail.length > 0 && <li aria-hidden>/</li>}
             <li aria-current="page" className="truncate">
               {title}
             </li>

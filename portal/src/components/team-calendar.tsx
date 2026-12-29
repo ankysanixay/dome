@@ -6,11 +6,19 @@ import {
   type EventCalendarRenderEventProps,
 } from "@/components/reui/event-calendar/event-calendar"
 import { EventCalendarContent } from "@/components/reui/event-calendar/event-calendar-content"
-import { EventCalendarNav } from "@/components/reui/event-calendar/event-calendar-nav"
+import {
+  EventCalendarNav,
+  EventCalendarNavNext,
+  EventCalendarNavPrev,
+  EventCalendarNavToday,
+  EventCalendarTitle,
+  EventCalendarViewSwitcher,
+} from "@/components/reui/event-calendar/event-calendar-nav"
 import type {
   CalendarEvent,
   CalendarView,
 } from "@/components/reui/event-calendar/event-calendar-types"
+import { IconChip } from "@/components/icon-chip"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   Dialog,
@@ -19,8 +27,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { formatDayRange, formatTime } from "@/lib/dates"
 import { cn } from "@/lib/utils"
+import type { LucideIcon } from "lucide-react"
 
 const views: CalendarView[] = ["day", "week", "month"]
 const interactions = { drag: false, resize: false, selectSlot: false }
@@ -91,12 +101,15 @@ function formatWhen({ allDay, start, end }: CalendarEvent) {
 }
 
 export function TeamCalendar({
+  icon,
   events,
   scrollToHour = 7,
   weekStartsOn = 0,
   onAdd,
   renderDetails,
 }: {
+  // The page's icon and color, for the chip by the month, like a card title.
+  icon: LucideIcon
   events: CalendarEvent[]
   // More about an event, under its time in the dialog that clicking it opens.
   renderDetails?: (event: CalendarEvent) => ReactNode
@@ -138,7 +151,21 @@ export function TeamCalendar({
             onAdd && addableCells
           )}
         >
-          <EventCalendarNav />
+          {/* Laid out like a card header: the chip and the period on the
+              left, the controls on the right. */}
+          <EventCalendarNav className="gap-3 p-4">
+            <TooltipProvider delay={600}>
+              <IconChip icon={icon} />
+              <EventCalendarTitle className="text-base leading-8" />
+              <div className="grow" />
+              <div className="flex items-center gap-1">
+                <EventCalendarNavToday />
+                <EventCalendarViewSwitcher />
+                <EventCalendarNavPrev />
+                <EventCalendarNavNext />
+              </div>
+            </TooltipProvider>
+          </EventCalendarNav>
           <EventCalendarContent />
         </EventCalendar>
       </CardContent>

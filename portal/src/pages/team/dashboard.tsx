@@ -1,12 +1,9 @@
 import { format, startOfToday } from "date-fns"
-import { ArrowRightIcon } from "lucide-react"
-import { Link } from "react-router-dom"
 
 import { PageHeader } from "@/components/page-header"
-import { IconChip } from "@/components/icon-chip"
 import { SummaryCard, SummaryList, SummaryRow } from "@/components/summary-card"
 import { PersonPopover } from "@/components/person-popover"
-import { AnnouncementCard } from "@/pages/team/announcement-post"
+import { AnnouncementList } from "@/pages/team/announcement-post"
 import { ChangeLink } from "@/pages/team/change-link"
 import { formatDayRange } from "@/lib/dates"
 import { navPage } from "@/lib/navigation"
@@ -19,11 +16,8 @@ import {
 } from "@/mocks/team"
 import { personName } from "@/mocks/people"
 
-// A card's icon and color, the same as its page's in the sidebar.
-const cardStyle = (title: string) => {
-  const { icon, tone } = navPage("Team", title)
-  return { icon, tone }
-}
+// A card's icon, the same as its page's in the sidebar.
+const cardStyle = (title: string) => ({ icon: navPage("Team", title).icon })
 
 // PTO that hasn't ended, soonest first.
 const upcomingPto = ptoEntries
@@ -42,40 +36,17 @@ export function TeamDashboardPage() {
 
   return (
     <>
-      <PageHeader section="Team" title="Dashboard" />
+      <PageHeader title="Dashboard" />
       {/* Two columns rather than a grid, so short cards don't leave gaps. */}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <section
-            aria-labelledby="announcements-heading"
-            className="flex flex-col gap-3"
-          >
-            <div className="flex items-center gap-3">
-              <IconChip {...cardStyle("Announcements")} />
-              <h2
-                id="announcements-heading"
-                className="flex-1 text-base font-semibold"
-              >
-                Announcements
-              </h2>
-              <Link
-                to="/announcements"
-                aria-label="View all: Announcements"
-                className="relative flex items-center gap-1 text-xs font-medium text-primary hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
-              >
-                View all
-                <ArrowRightIcon className="size-3.5" />
-              </Link>
-            </div>
-            {announcements.slice(0, 3).map((announcement) => (
-              <AnnouncementCard
-                key={announcement.id}
-                announcement={announcement}
-                compact
-              />
-            ))}
-          </section>
-        </div>
+        <SummaryCard
+          title="Announcements"
+          path="/announcements"
+          className="min-w-0"
+          {...cardStyle("Announcements")}
+        >
+          <AnnouncementList announcements={announcements.slice(0, 3)} compact />
+        </SummaryCard>
         <div className="flex min-w-0 flex-col gap-4">
           <SummaryCard
             title="On-call"

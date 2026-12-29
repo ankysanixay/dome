@@ -2,7 +2,6 @@ import { CircleCheckIcon, CircleXIcon, ClockAlertIcon } from "lucide-react"
 import { useCallback, useMemo } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 
-import { MeterBar } from "@/components/meter-bar"
 import { PageHeader } from "@/components/page-header"
 import { StatTile } from "@/components/stat-tile"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -37,30 +36,24 @@ function JobTiles({ platform }: { platform: Platform }) {
       <StatTile
         label="Jobs"
         icon={page.icon}
-        tone={page.tone}
         value={counts.total.toLocaleString()}
         detail={`On ${plural(counts.servers, platform === "Snowflake" ? "account" : "server")}`}
       />
       <StatTile
         label="Succeeded"
         icon={CircleCheckIcon}
-        tone="success"
         value={`${rate}%`}
         detail={`${counts.succeeded.toLocaleString()} of ${counts.total.toLocaleString()} last runs`}
-      >
-        <MeterBar value={counts.succeeded} max={counts.total} tone="success" />
-      </StatTile>
+      />
       <StatTile
         label="Failed"
         icon={CircleXIcon}
-        tone={counts.failed ? "destructive" : "success"}
         value={String(counts.failed)}
         detail={counts.failed ? "Last run failed" : "Nothing failed"}
       />
       <StatTile
         label="Overdue or running"
         icon={ClockAlertIcon}
-        tone={counts.overdue ? "warning" : "sky"}
         value={String(counts.overdue + counts.running)}
         detail={`${counts.overdue} overdue, ${counts.running} running`}
       />
@@ -82,7 +75,7 @@ export default function JobsPage({ platform }: { platform: Platform }) {
 
   return (
     <>
-      <PageHeader section={platform} title="Jobs" />
+      <PageHeader title="Jobs" />
       <JobTiles platform={platform} />
       <Tabs
         value={view}

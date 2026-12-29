@@ -3,6 +3,7 @@ import { addDays, format, parseISO } from "date-fns"
 import { PlusIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/page-header"
+import { navPage } from "@/lib/navigation"
 import { TeamCalendar } from "@/components/team-calendar"
 import { Button } from "@/components/ui/button"
 import {
@@ -91,6 +92,8 @@ function PtoForm({
   )
 }
 
+const calendarPage = navPage("Team", "PTO calendar")
+
 export default function PtoPage() {
   // Mockup only: additions are lost when you leave the page.
   const [entries, setEntries] = useState(ptoEntries)
@@ -121,13 +124,14 @@ export default function PtoPage() {
 
   return (
     <>
-      <PageHeader section="Team" title="PTO calendar">
+      <PageHeader title="PTO calendar">
         <Button onClick={() => add("")}>
           <PlusIcon />
           Add PTO
         </Button>
       </PageHeader>
       <TeamCalendar
+        icon={calendarPage.icon}
         events={events}
         onAdd={({ date }) => add(format(date, "yyyy-MM-dd"))}
       />

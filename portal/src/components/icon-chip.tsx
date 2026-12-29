@@ -1,17 +1,16 @@
 import type { LucideIcon } from "lucide-react"
 
-import { toneChip, type Tone } from "@/lib/tones"
+import { toneChip } from "@/lib/tones"
 import { cn } from "@/lib/utils"
 
-// An icon on a tinted square, to mark a tile, card or list item.
+// An icon on a gray square, to mark a tile, card or list item. Always gray:
+// color is kept for problems, shown by status icons, not chips.
 export function IconChip({
   icon: Icon,
-  tone = "indigo",
   size = "md",
   className,
 }: {
   icon: LucideIcon
-  tone?: Tone
   size?: "sm" | "md"
   className?: string
 }) {
@@ -21,7 +20,7 @@ export function IconChip({
       className={cn(
         "inline-flex shrink-0 items-center justify-center",
         size === "md" ? "size-8 rounded-lg" : "size-6 rounded-md",
-        toneChip[tone],
+        toneChip.muted,
         className
       )}
     >

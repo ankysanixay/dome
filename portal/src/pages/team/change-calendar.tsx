@@ -182,6 +182,8 @@ function ChangeForm({
   )
 }
 
+const calendarPage = navPage("Team", "Change calendar")
+
 export default function ChangeCalendarPage() {
   // Mockup only: additions are lost when you leave the page.
   const [items, setItems] = useState(changes)
@@ -215,13 +217,14 @@ export default function ChangeCalendarPage() {
 
   return (
     <>
-      <PageHeader section="Team" title="Change calendar">
+      <PageHeader title="Change calendar">
         <Button onClick={() => add()}>
           <PlusIcon />
           Add change
         </Button>
       </PageHeader>
       <TeamCalendar
+        icon={calendarPage.icon}
         events={events}
         scrollToHour={16}
         onAdd={add}
@@ -248,7 +251,7 @@ export default function ChangeCalendarPage() {
           )
         }}
       />
-      <SummaryCard title="Upcoming" icon={page.icon} tone={page.tone}>
+      <SummaryCard title="Upcoming" icon={page.icon}>
         <SimpleTable
           rows={rows}
           rowKey={({ id }) => id}

@@ -33,6 +33,32 @@ export type DatabaseFile = {
   usedPct: number
 }
 
+// SQL Server's default file names, such as mastlog.ldf for master's log.
+const systemFileNames: Record<string, { Data: string; Log: string }> = {
+  master: { Data: "master.mdf", Log: "mastlog.ldf" },
+  model: { Data: "model.mdf", Log: "modellog.ldf" },
+  msdb: { Data: "MSDBData.mdf", Log: "MSDBLog.ldf" },
+  tempdb: { Data: "tempdb.mdf", Log: "templog.ldf" },
+}
+
+// A file's full path: on Windows a folder on its drive, such as
+// D:\MSSQL\Data\Sales.mdf; on Linux the mount itself, such as
+// /var/opt/mssql/data/Sales.mdf. Several tempdb data files show the first.
+export function filePathOf({ database, kind, drive }: DatabaseFile) {
+  const name = database.replace(/ \(.*\)$/, "")
+  const file =
+    systemFileNames[name]?.[kind] ??
+    (kind === "Data" ? `${name}.mdf` : `${name}_log.ldf`)
+  if (drive.startsWith("/")) return `${drive}/${file}`
+  const folder =
+    name === "tempdb"
+      ? "TempDB"
+      : kind === "Data"
+        ? "MSSQL\\Data"
+        : "MSSQL\\Log"
+  return `${drive}\\${folder}\\${file}`
+}
+
 export type SyncState =
   "Synchronized" | "Synchronizing" | "Not synchronizing" | "Restoring"
 
@@ -373,6 +399,9 @@ const haProblems: Record<number, { state: SyncState; queueMb: number }> = {
 }
 const shippingLag: Record<number, number> = { 35: 95, 67: 40 }
 
+// Availability groups outside production: primary, then secondary.
+const devAgs: [string, string][] = [["SQLDEV-007", "SQLDEV-015"]]
+
 function buildHa(items: InventoryItem[], index: number): HighAvailability {
   const item = items[index]
   const none: HighAvailability = {
@@ -381,6 +410,53 @@ function buildHa(items: InventoryItem[], index: number): HighAvailability {
     role: "None",
     replicas: [],
     state: "OK",
+  }
+  // A development pair kept to rehearse failovers before production.
+  const devPair = devAgs.find((pair) => pair.includes(item.name))
+  if (devPair) {
+    const [primaryName, secondaryName] = devPair
+    const primary = items.find(({ name }) => name === primaryName)
+    const secondary = items.find(({ name }) => name === secondaryName)
+    if (primary && secondary) {
+      const appCode = primary.application.replace(/\s/g, "").toUpperCase()
+      return {
+        kind: "Availability group",
+        name: `AG-${appCode}-DEV`,
+        role: item.name === primaryName ? "Primary" : "Secondary",
+        listener: `${appCode.toLowerCase()}-dev.db.internal`,
+        replicas: [
+          {
+            name: primary.name,
+            role: "Primary",
+            mode: "Synchronous",
+            region: primary.region,
+            state: "Synchronized",
+            queueMb: 0,
+          },
+          {
+            name: secondary.name,
+            role: "Secondary",
+            mode: "Synchronous",
+            region: secondary.region,
+            state: "Synchronized",
+            queueMb: 0,
+          },
+          {
+            name: `${primary.name}-DR`,
+            role: "Secondary",
+            mode: "Asynchronous",
+            region: primary.region === "us-west-2" ? "us-east-1" : "us-west-2",
+            state: "Synchronizing",
+            queueMb: 18,
+          },
+        ],
+        rpoMinutes: 0,
+        rtoMinutes: 1,
+        rpoTarget: 15,
+        lastFailoverTest: new Date(Date.now() - 12 * DAY),
+        state: "OK",
+      }
+    }
   }
   if (item.environment !== "Production") return none
 

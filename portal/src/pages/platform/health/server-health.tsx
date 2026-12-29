@@ -19,28 +19,18 @@ import {
   type GridFilter,
 } from "@/components/grid/use-grid"
 import { StatTile } from "@/components/stat-tile"
-import { Button } from "@/components/ui/button"
-import { plural } from "@/lib/format"
 import { serverPath } from "@/lib/navigation"
 import { serverHealth, type HealthArea, type HealthState } from "@/mocks/health"
 import { currentUser } from "@/mocks/people"
 import type { Platform } from "@/mocks/platforms"
 import { areaNames, unsnooze, useSnoozes } from "@/mocks/snoozes"
 import { healthColumns } from "@/pages/platform/health/columns"
-import {
-  isSetAside,
-  toRows,
-  type HealthRow,
-} from "@/pages/platform/health/issues"
+import { toRows, type HealthRow } from "@/pages/platform/health/issues"
 import {
   SnoozeDialog,
   type SnoozeTarget,
 } from "@/pages/platform/health/snooze-dialog"
-import {
-  healthLabel,
-  healthText,
-  healthTones,
-} from "@/pages/platform/health/status"
+import { healthLabel } from "@/pages/platform/health/status"
 
 const phoneColumns = ["name", "status", "disk"]
 // Status only repeats the worst of the other columns, so it shows on phones
@@ -185,27 +175,28 @@ function AreaSummary({
       ["Warning", warning, labels[1]],
     ] as const
   ).filter(([, count]) => count > 0)
-  const worst = critical > 0 ? "Critical" : warning > 0 ? "Warning" : "OK"
   return (
     <StatTile
       label={title}
       icon={icon}
       pressed={pressed}
       onClick={onClick}
-      tone={healthTones[worst]}
+      // Gray, so the table's icons are the only color on the page.
       value={
-        <span className="flex flex-wrap gap-x-3.5 gap-y-1 text-xl">
-          {counts.length === 0 ? (
-            <span className="text-success-foreground">All clear</span>
-          ) : (
-            counts.map(([state, count, label]) => (
-              <span key={state} className={healthText[state]}>
-                <span className="font-semibold">{count}</span>{" "}
-                <span className="text-sm">{label}</span>
-              </span>
-            ))
-          )}
-        </span>
+        counts.length === 0 ? (
+          "All clear"
+        ) : (
+          <>
+            {critical + warning}{" "}
+            <span className="text-sm font-normal text-muted-foreground">
+              {critical + warning === 1 ? "issue" : "issues"}
+            </span>
+          </>
+        )
+      }
+      detail={
+        counts.length > 0 &&
+        counts.map(([, count, label]) => `${count} ${label}`).join(" · ")
       }
     />
   )
@@ -260,8 +251,6 @@ export function ServerHealth({ platform }: { platform: Platform }) {
     () => rows.filter(({ action }) => action !== "OK"),
     [rows]
   )
-  const setAside = useMemo(() => rows.filter(isSetAside), [rows])
-  const [showSetAside, setShowSetAside] = useState(false)
   const [snoozing, setSnoozing] = useState<SnoozeTarget | null>(null)
   const navigate = useNavigate()
   const table = useRef<HTMLElement>(null)
@@ -308,7 +297,7 @@ export function ServerHealth({ platform }: { platform: Platform }) {
     [platform]
   )
   const grid = useGrid({
-    data: showSetAside ? [...listed, ...setAside] : listed,
+    data: listed,
     columns,
     getRowId: ({ name }) => name,
     filters,
@@ -326,49 +315,17 @@ export function ServerHealth({ platform }: { platform: Platform }) {
     onChosenChange: setChosen,
   })
 
-  const maintenance = setAside.filter(({ maintenance }) => maintenance?.active)
-  const snoozed = setAside.length - maintenance.length
-  const asideNote = [
-    maintenance.length > 0 && `${maintenance.length} under maintenance`,
-    snoozed > 0 && `${snoozed} snoozed`,
-  ]
-    .filter(Boolean)
-    .join(" · ")
-
   return (
     <>
       <HealthTiles rows={rows} chosen={chosen} onPick={pick} />
       <section
         ref={table}
         className="flex scroll-mt-4 flex-col gap-3"
-        aria-labelledby="server-health"
+        aria-label="Servers that need action"
       >
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <h2 id="server-health" className="text-base font-semibold">
-            Action Required
-          </h2>
-          <span className="text-base text-muted-foreground">
-            {plural(listed.length, "server")} of {servers.length}
-          </span>
-          {setAside.length > 0 && (
-            <span className="text-xs text-muted-foreground">
-              · Set aside: {asideNote}
-              <Button
-                variant="link"
-                size="xs"
-                className="h-auto px-1 text-xs"
-                aria-pressed={showSetAside}
-                onClick={() => setShowSetAside((shown) => !shown)}
-              >
-                {showSetAside ? "Hide them" : "Show them"}
-              </Button>
-            </span>
-          )}
-        </div>
-        {listed.length === 0 && !showSetAside ? (
+        {listed.length === 0 ? (
           <EmptyState
             icon={ShieldCheckIcon}
-            tone="success"
             title={`All ${servers.length} servers are healthy`}
           />
         ) : (

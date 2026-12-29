@@ -1,21 +1,27 @@
-import { useState, type ReactNode } from "react"
-import { PencilIcon } from "lucide-react"
+import { useState } from "react"
+import {
+  BriefcaseBusinessIcon,
+  DatabaseIcon,
+  HeartPulseIcon,
+  PencilIcon,
+  RadarIcon,
+} from "lucide-react"
 import { useParams } from "react-router-dom"
 
 import { DetailList, type Detail } from "@/components/detail-list"
-import { DetailSection } from "@/components/detail-section"
 import { DotList } from "@/components/dot-list"
 import { PageHeader } from "@/components/page-header"
 import { PageTabs, type PageTab } from "@/components/page-tabs"
 import { Badge } from "@/components/reui/badge"
 import { SectionLabel } from "@/components/section-label"
 import { SimpleTable } from "@/components/simple-table"
+import { SummaryCard } from "@/components/summary-card"
 import { Button } from "@/components/ui/button"
 import { formatTime } from "@/lib/dates"
 import { plural } from "@/lib/format"
 import { instancePath, serverPath } from "@/lib/navigation"
 import { findServerHealth, instancesOn, type SqlInstance } from "@/mocks/estate"
-import type { ServerHealth } from "@/mocks/health"
+import type { HealthState, ServerHealth } from "@/mocks/health"
 import {
   NONE,
   saveItem,
@@ -30,13 +36,12 @@ import { SizingTab } from "@/pages/platform/health/sizing-tab"
 import { ItemDialog } from "@/pages/platform/inventory/item-dialog"
 import { inventoryCrumb } from "@/pages/platform/inventory/object-labels"
 import {
-  FactList,
-  HealthBadge,
   HealthMarker,
   MissingPage,
   TextLink,
 } from "@/pages/platform/inventory/object-page"
 import { statusBadges } from "@/pages/platform/inventory/status"
+import { HealthIcon } from "@/pages/platform/health/health-icon"
 import { LicenseDetails } from "@/pages/platform/licensing/license-details"
 
 const businessDetails = (item: InventoryItem): Detail[] => [
@@ -105,13 +110,10 @@ function InstancesSection({
   instances: SqlInstance[]
 }) {
   return (
-    <DetailSection
+    <SummaryCard
       title="SQL instances"
-      aside={
-        <span className="text-xs text-muted-foreground">
-          {plural(instances.length, "instance")} found
-        </span>
-      }
+      icon={DatabaseIcon}
+      aside={`${plural(instances.length, "instance")} found`}
     >
       <SimpleTable
         rows={instances}
@@ -141,7 +143,7 @@ function InstancesSection({
             header: "HA/DR",
             cell: (instance) => (
               <span className="flex items-center gap-2">
-                <HealthMarker state={instance.haState} />
+                <HealthIcon state={instance.haState} />
                 {haLabel(instance)}
               </span>
             ),
@@ -149,16 +151,67 @@ function InstancesSection({
           {
             header: "Security",
             cell: ({ findings, security }) => (
-              <HealthBadge
-                state={security}
-                label={findings === 0 ? "Pass" : `${findings} failed`}
-              />
+              <span className="flex items-center gap-2">
+                <HealthIcon state={security} />
+                {findings === 0 ? "Pass" : `${findings} failed`}
+              </span>
             ),
           },
         ]}
       />
-    </DetailSection>
+    </SummaryCard>
   )
+}
+
+type HealthRow = {
+  area: string
+  state: HealthState
+  status: string
+  to: string
+}
+
+// One row per area: the server's storage and sizing, then each instance's
+// HA/DR and security, named when there's more than one instance.
+function healthRows(
+  platform: Platform,
+  server: ServerHealth,
+  instances: SqlInstance[]
+): HealthRow[] {
+  const tab = (name: string) => serverPath(platform, server.name, name)
+  return [
+    {
+      area: "Storage",
+      state: server.storage,
+      status: `${server.freePct}% free on the fullest drive`,
+      to: tab("storage"),
+    },
+    {
+      area: "Sizing",
+      state: server.sizing.state,
+      status: server.sizing.verdict,
+      to: tab("sizing"),
+    },
+    ...instances.flatMap((instance): HealthRow[] => {
+      const suffix = instance.isDefault ? "" : ` (${instance.name})`
+      return [
+        {
+          area: `HA/DR${suffix}`,
+          state: instance.haState,
+          status: haLabel(instance),
+          to: instancePath(platform, instance.id, "ha"),
+        },
+        {
+          area: `Security${suffix}`,
+          state: instance.security,
+          status:
+            instance.findings === 0
+              ? "All checks pass"
+              : plural(instance.findings, "finding"),
+          to: instancePath(platform, instance.id, "security"),
+        },
+      ]
+    }),
+  ]
 }
 
 // Each area at a glance, linking to where the detail is.
@@ -171,50 +224,32 @@ function HealthSection({
   server: ServerHealth
   instances: SqlInstance[]
 }) {
-  const tab = (name: string) => serverPath(platform, server.name, name)
   return (
-    <DetailSection
+    <SummaryCard
       title="Health"
-      aside={
-        <span className="text-xs text-muted-foreground">
-          Checked {formatTime(server.lastChecked)}
-        </span>
-      }
+      icon={HeartPulseIcon}
+      aside={`Checked ${formatTime(server.lastChecked)}`}
     >
-      <FactList
-        facts={[
-          [
-            "Storage",
-            <TextLink to={tab("storage")}>
-              {server.freePct}% free on the fullest drive
-            </TextLink>,
-          ],
-          [
-            "Sizing",
-            <TextLink to={tab("sizing")}>{server.sizing.verdict}</TextLink>,
-          ],
-          ...instances.flatMap((instance): [string, ReactNode][] => {
-            const suffix = instance.isDefault ? "" : ` (${instance.name})`
-            return [
-              [
-                `HA/DR${suffix}`,
-                <TextLink to={instancePath(platform, instance.id, "ha")}>
-                  {haLabel(instance)}
-                </TextLink>,
-              ],
-              [
-                `Security${suffix}`,
-                <TextLink to={instancePath(platform, instance.id, "security")}>
-                  {instance.findings === 0
-                    ? "All checks pass"
-                    : `${plural(instance.findings, "finding")}`}
-                </TextLink>,
-              ],
-            ]
-          }),
+      <SimpleTable
+        rows={healthRows(platform, server, instances)}
+        rowKey={({ area }) => area}
+        columns={[
+          {
+            header: "Area",
+            cell: ({ area, state }) => (
+              <span className="flex items-center gap-2">
+                <HealthIcon state={state} />
+                {area}
+              </span>
+            ),
+          },
+          {
+            header: "Status",
+            cell: ({ status, to }) => <TextLink to={to}>{status}</TextLink>,
+          },
         ]}
       />
-    </DetailSection>
+    </SummaryCard>
   )
 }
 
@@ -232,19 +267,23 @@ function OverviewTab({
   onEdit: () => void
 }) {
   return (
-    <>
-      <InstancesSection platform={platform} instances={instances} />
-      {server && (
-        <HealthSection
-          platform={platform}
-          server={server}
-          instances={instances}
-        />
-      )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <DetailSection
+    // What runs on it on the left; what it is on the right.
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <InstancesSection platform={platform} instances={instances} />
+        {server && (
+          <HealthSection
+            platform={platform}
+            server={server}
+            instances={instances}
+          />
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        <SummaryCard
           title="Business data"
-          aside={
+          icon={BriefcaseBusinessIcon}
+          action={
             <Button variant="outline" size="sm" onClick={onEdit}>
               <PencilIcon />
               Edit
@@ -252,11 +291,12 @@ function OverviewTab({
           }
         >
           <DetailList details={businessDetails(item)} />
-        </DetailSection>
-        <DetailSection
+        </SummaryCard>
+        <SummaryCard
           title="Discovered data"
-          muted
-          aside={
+          icon={RadarIcon}
+          className="bg-muted/50"
+          action={
             <span className="text-xs text-muted-foreground">
               {item.lastDiscovered
                 ? `Updated ${formatTime(item.lastDiscovered)}`
@@ -271,9 +311,9 @@ function OverviewTab({
                 <DetailList details={details} />
               </div>
             ))}
-        </DetailSection>
+        </SummaryCard>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -321,9 +361,9 @@ export default function ServerPage({ platform }: { platform: Platform }) {
         label: "Storage",
         marker: <HealthMarker state={server.storage} />,
         content: (
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <DrivesSection drives={server.drives} />
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <FilesSection files={files} />
+            <DrivesSection drives={server.drives} />
           </div>
         ),
       },
@@ -357,7 +397,6 @@ export default function ServerPage({ platform }: { platform: Platform }) {
   return (
     <>
       <PageHeader
-        section={platform}
         crumbs={[inventoryCrumb(platform)]}
         title={item.name}
         status={

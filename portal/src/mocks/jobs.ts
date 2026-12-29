@@ -14,6 +14,9 @@ import { inventory, type InventoryItem } from "@/mocks/inventory"
 
 export type JobStatus = "Failed" | "Overdue" | "Running" | "Succeeded"
 
+// How many past runs each job keeps.
+export const RUN_HISTORY = 30
+
 export type JobRun = {
   start: Date
   result: "Succeeded" | "Failed" | "Running" | "Missed"
@@ -129,9 +132,15 @@ function buildRuns(
         : "Failed"
 
   let start = when.latest
-  const runs = Array.from({ length: 5 }, (_, age): JobRun => {
+  const runs = Array.from({ length: RUN_HISTORY }, (_, age): JobRun => {
     if (age > 0) start = sub(start, when.every)
-    const result = age === 0 ? latestResult : "Succeeded"
+    // Now and then an older run failed too.
+    const result =
+      age === 0
+        ? latestResult
+        : (seed * 5 + age * 7) % 23 === 0
+          ? "Failed"
+          : "Succeeded"
     const full = Math.ceil(typical * (0.8 + ((seed * 7 + age * 3) % 20) / 50))
     // Failed runs stop early.
     const minutes = { Succeeded: full, Failed: Math.ceil(full / 3), Missed: 0 }

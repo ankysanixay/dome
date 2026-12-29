@@ -1,10 +1,14 @@
-import { DetailSection } from "@/components/detail-section"
+import type { ReactNode } from "react"
+import { FilesIcon, HardDriveIcon, ShieldCheckIcon } from "lucide-react"
+
 import { DotList } from "@/components/dot-list"
 import { MeterBar } from "@/components/meter-bar"
 import { Badge } from "@/components/reui/badge"
+import { SummaryCard } from "@/components/summary-card"
 import { cn } from "@/lib/utils"
 import {
   daysToFullOf,
+  filePathOf,
   freePctOf,
   type DatabaseFile,
   type Drive,
@@ -58,13 +62,13 @@ function DriveRow({ drive }: { drive: Drive }) {
 
 export function DrivesSection({ drives }: { drives: Drive[] }) {
   return (
-    <DetailSection title="Drives">
+    <SummaryCard title="Drives" icon={HardDriveIcon}>
       <ul className="flex flex-col gap-4 text-sm">
         {drives.map((drive) => (
           <DriveRow key={drive.path} drive={drive} />
         ))}
       </ul>
-    </DetailSection>
+    </SummaryCard>
   )
 }
 
@@ -78,9 +82,10 @@ export function FilesSection({
   showDatabase?: boolean
 }) {
   return (
-    <DetailSection
+    <SummaryCard
       title={showDatabase ? "Database files" : "Files"}
-      aside={
+      icon={FilesIcon}
+      action={
         <span className="text-xs text-muted-foreground">
           Used is space inside the file
         </span>
@@ -94,12 +99,16 @@ export function FilesSection({
           >
             <div className="min-w-0">
               <div className="truncate font-medium">
-                {showDatabase ? file.database : `${file.kind} file`}
+                {showDatabase
+                  ? `${file.database} · ${file.kind}`
+                  : `${file.kind} file`}
               </div>
-              <DotList
-                className="text-muted-foreground"
-                items={showDatabase ? [file.kind, file.drive] : [file.drive]}
-              />
+              <div
+                className="truncate font-mono text-[11px] text-muted-foreground"
+                title={filePathOf(file)}
+              >
+                {filePathOf(file)}
+              </div>
             </div>
             <div className="shrink-0 text-right">
               <div>{file.sizeGb} GB</div>
@@ -115,7 +124,7 @@ export function FilesSection({
           </li>
         ))}
       </ul>
-    </DetailSection>
+    </SummaryCard>
   )
 }
 
@@ -123,14 +132,22 @@ export function FilesSection({
 export function ChecksSection({
   checks,
   title = "Checks",
+  children,
 }: {
   checks: SecurityCheck[]
   title?: string
+  // Facts above the checks, such as login counts.
+  children?: ReactNode
 }) {
   const order = { High: 0, Medium: 1, Low: 2 }
   const failed = checks.filter(({ passed }) => !passed).length
   const sorted = [...checks]
-    .sort((a, b) => order[a.severity] - order[b.severity])
+    // Failures first, then by severity.
+    .sort(
+      (a, b) =>
+        Number(a.passed) - Number(b.passed) ||
+        order[a.severity] - order[b.severity]
+    )
     .map((check) => ({
       ...check,
       badge: (
@@ -140,15 +157,17 @@ export function ChecksSection({
       ),
     }))
   return (
-    <DetailSection
+    <SummaryCard
       title={title}
-      aside={
+      icon={ShieldCheckIcon}
+      action={
         <span className="text-xs text-muted-foreground">
           {failed === 0 ? "All passed" : `${failed} of ${checks.length} failed`}
         </span>
       }
     >
+      {children && <div className="border-b pb-4">{children}</div>}
       <CheckList checks={sorted} />
-    </DetailSection>
+    </SummaryCard>
   )
 }

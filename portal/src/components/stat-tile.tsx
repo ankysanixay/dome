@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 
 import { IconChip } from "@/components/icon-chip"
-import type { Tone } from "@/lib/tones"
 import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import type { LucideIcon } from "lucide-react"
@@ -17,7 +16,6 @@ export function StatTile({
   detail,
   path,
   icon,
-  tone,
   onClick,
   pressed,
   children,
@@ -27,7 +25,6 @@ export function StatTile({
   detail?: ReactNode
   path?: string
   icon?: LucideIcon
-  tone?: Tone
   onClick?: () => void
   pressed?: boolean
   // Shown under the detail across the tile, such as a bar.
@@ -70,7 +67,7 @@ export function StatTile({
               <div className="text-xs text-muted-foreground">{detail}</div>
             )}
           </div>
-          {icon && <IconChip icon={icon} tone={tone} />}
+          {icon && <IconChip icon={icon} />}
         </div>
         {children}
       </CardContent>

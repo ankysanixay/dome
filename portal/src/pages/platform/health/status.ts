@@ -2,7 +2,7 @@ import type { Tone } from "@/lib/tones"
 import type { HealthState, SyncState } from "@/mocks/health"
 
 export const healthColors: Record<HealthState, string> = {
-  OK: "bg-success",
+  OK: "bg-muted-foreground/50",
   Warning: "bg-warning",
   Critical: "bg-destructive",
 }
@@ -10,17 +10,17 @@ export const healthColors: Record<HealthState, string> = {
 // For a number that's past a limit, such as a drive's free space.
 export const healthText: Record<HealthState, string> = {
   OK: "",
-  Warning: "font-medium text-warning-foreground",
-  Critical: "font-medium text-destructive-foreground",
+  Warning: "text-warning-foreground",
+  Critical: "text-destructive-foreground",
 }
 
 export const healthBadges = {
-  OK: "success-light",
+  OK: "neutral-light",
   Warning: "warning-light",
   Critical: "destructive-light",
 } as const
 
-// The icon color for a state, on tiles and chips.
+// The color for a state on a bar, such as a drive's; fine bars are soft.
 export const healthTones: Record<HealthState, Tone> = {
   OK: "success",
   Warning: "warning",
@@ -41,9 +41,9 @@ export function worstState(states: HealthState[]): HealthState {
 }
 
 export const syncColors: Record<SyncState, string> = {
-  Synchronized: "bg-success",
-  Synchronizing: "bg-info",
-  Restoring: "bg-info",
+  Synchronized: "bg-muted-foreground/50",
+  Synchronizing: "bg-muted-foreground/50",
+  Restoring: "bg-muted-foreground/50",
   "Not synchronizing": "bg-destructive",
 }
 

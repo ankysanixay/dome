@@ -67,15 +67,20 @@ export function StatusLabel({
 // the detail. It keeps the value's own colors and underlines on hover.
 export function CellAreaLink({
   to,
+  className,
   children,
 }: {
   to: string
+  className?: string
   children: ReactNode
 }) {
   return (
     <Link
       to={to}
-      className="flex max-w-full min-w-0 items-center gap-2 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(
+        "flex max-w-full min-w-0 items-center gap-2 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+        className
+      )}
       onClick={(event) => event.stopPropagation()}
     >
       {children}

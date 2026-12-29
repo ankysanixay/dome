@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 
 import { CellLink, EnvBadge } from "@/components/grid/cells"
-import { gridColumn, statusColumn } from "@/components/grid/column"
+import { gridColumn } from "@/components/grid/column"
 import { GridCard } from "@/components/grid/grid-card"
 import { useGrid, type GridFilter } from "@/components/grid/use-grid"
 import { formatTime } from "@/lib/dates"
@@ -10,10 +10,14 @@ import { formatMinutes, formatSize } from "@/lib/format"
 import { instancePath, jobRunPath } from "@/lib/navigation"
 import type { Platform } from "@/mocks/platforms"
 import { jobActivity, type JobActivity } from "@/mocks/job-runs"
-import { jobColors } from "@/pages/platform/jobs/status"
+import { JobStatusIcon } from "@/pages/platform/jobs/job-status-icon"
 
 const phoneColumns = ["instance", "status", "task"]
+// Job and Schedule are hidden so the grid fits without scrolling sideways:
+// Category and Type say what the job is, and Next Run when it runs.
 const hiddenColumns = [
+  "job",
+  "schedule",
   "application",
   "owner",
   "sizeGb",
@@ -46,34 +50,47 @@ function activityColumns(platform: Platform) {
       ),
       enableHiding: false,
     },
-    statusColumn<JobActivity>(jobColors),
-    column("category", "Category", 110),
+    column("status", "Status", 85, {
+      centered: true,
+      cell: ({ status }) => <JobStatusIcon status={status} />,
+    }),
+    column("category", "Category", 110, { centered: true }),
     column("task", "Type", 130, {
+      centered: true,
       cell: ({ instance, task }) => (
         <CellLink to={jobRunPath(platform, instance, task)}>{task}</CellLink>
       ),
     }),
     column("job", "Job", 190),
     column("environment", "Environment", 110, {
+      centered: true,
       cell: ({ environment }) => <EnvBadge environment={environment} />,
     }),
-    column("version", "Version", 90),
-    column("application", "App", 130, { fullTitle: "Application" }),
-    column("owner", "Owner", 125),
-    column("schedule", "Schedule", 120),
+    column("version", "Version", 90, { centered: true }),
+    column("application", "App", 130, {
+      centered: true,
+      fullTitle: "Application",
+    }),
+    column("owner", "Owner", 125, { centered: true }),
+    column("schedule", "Schedule", 120, { centered: true }),
     column("lastRun", "Last Run", 130, {
+      centered: true,
       cell: ({ lastRun }) => formatTime(lastRun),
     }),
     column("minutes", "Duration", 95, {
+      centered: true,
       cell: ({ minutes }) => formatMinutes(minutes),
     }),
     column("sizeGb", "Size", 85, {
+      centered: true,
       cell: ({ sizeGb }) => formatSize(sizeGb),
     }),
     column("lastSuccess", "Last Success", 130, {
+      centered: true,
       cell: ({ lastSuccess }) => formatTime(lastSuccess),
     }),
     column("nextRun", "Next Run", 130, {
+      centered: true,
       cell: ({ nextRun }) => formatTime(nextRun),
     }),
   ]
@@ -98,6 +115,7 @@ export function ActivityGrid({ platform }: { platform: Platform }) {
     <GridCard
       {...grid.cardProps}
       noun="runs"
+      autoWidth
       onRowClick={({ instance, task }) =>
         navigate(jobRunPath(platform, instance, task))
       }

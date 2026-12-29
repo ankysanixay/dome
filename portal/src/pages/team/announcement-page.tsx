@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom"
 
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader, type Crumb } from "@/components/page-header"
+import { PagedList } from "@/components/paged-list"
 import { PersonPopover } from "@/components/person-popover"
 import { Badge } from "@/components/reui/badge"
 import { SummaryCard, SummaryList, SummaryRow } from "@/components/summary-card"
@@ -26,11 +27,7 @@ export default function AnnouncementPage() {
   if (!announcement) {
     return (
       <>
-        <PageHeader
-          section="Team"
-          crumbs={[announcementsCrumb]}
-          title="Not found"
-        />
+        <PageHeader crumbs={[announcementsCrumb]} title="Not found" />
         <EmptyState icon={SearchXIcon} title="No such announcement">
           It may have been deleted.{" "}
           <TextLink to="/announcements">Back to Announcements</TextLink>
@@ -44,11 +41,7 @@ export default function AnnouncementPage() {
 
   return (
     <>
-      <PageHeader
-        section="Team"
-        crumbs={[announcementsCrumb]}
-        title={announcement.title}
-      >
+      <PageHeader crumbs={[announcementsCrumb]} title={announcement.title}>
         {asks &&
           (done ? (
             <Badge variant="success-light" size="lg">
@@ -74,30 +67,33 @@ export default function AnnouncementPage() {
           <SummaryCard
             title={`Acknowledged by ${announcement.readBy.length} of ${teamMembers.length}`}
             icon={UsersIcon}
-            tone="teal"
           >
-            <SummaryList>
-              {teamMembers.map(({ id: personId }) => {
-                const acked = announcement.readBy.includes(personId)
-                return (
-                  <SummaryRow
-                    key={personId}
-                    label={<PersonPopover id={personId} />}
-                    detail={
-                      acked ? (
-                        <Badge variant="success-light" size="sm">
-                          Acknowledged
-                        </Badge>
-                      ) : (
-                        <Badge variant="neutral-light" size="sm">
-                          Waiting
-                        </Badge>
-                      )
-                    }
-                  />
-                )
-              })}
-            </SummaryList>
+            <PagedList items={teamMembers}>
+              {(page) => (
+                <SummaryList>
+                  {page.map(({ id: personId }) => {
+                    const acked = announcement.readBy.includes(personId)
+                    return (
+                      <SummaryRow
+                        key={personId}
+                        label={<PersonPopover id={personId} />}
+                        detail={
+                          acked ? (
+                            <Badge variant="success-light" size="sm">
+                              Acknowledged
+                            </Badge>
+                          ) : (
+                            <Badge variant="neutral-light" size="sm">
+                              Waiting
+                            </Badge>
+                          )
+                        }
+                      />
+                    )
+                  })}
+                </SummaryList>
+              )}
+            </PagedList>
           </SummaryCard>
         )}
       </div>

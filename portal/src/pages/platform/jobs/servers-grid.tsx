@@ -3,11 +3,7 @@ import { PlusIcon } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
 import { CellLink, EnvBadge } from "@/components/grid/cells"
-import {
-  gridColumn,
-  selectColumn,
-  statusColumn,
-} from "@/components/grid/column"
+import { gridColumn, selectColumn } from "@/components/grid/column"
 import { GridCard } from "@/components/grid/grid-card"
 import { useGrid, type GridFilter } from "@/components/grid/use-grid"
 import { Button } from "@/components/ui/button"
@@ -15,7 +11,7 @@ import { addJobPath, instancePath } from "@/lib/navigation"
 import type { Platform } from "@/mocks/platforms"
 import { inventory, type InventoryItem } from "@/mocks/inventory"
 import { useServerJobs } from "@/mocks/job-assignments"
-import { statusColors } from "@/pages/platform/inventory/status"
+import { StatusIcon } from "@/pages/platform/inventory/status-icon"
 
 type ServerRow = {
   id: string
@@ -48,16 +44,31 @@ function serverColumns(platform: Platform) {
       }),
       enableHiding: false,
     },
-    statusColumn<ServerRow>(statusColors),
+    column("status", "Status", 85, {
+      centered: true,
+      cell: ({ status }) => <StatusIcon status={status} />,
+    }),
     column("environment", "Environment", 110, {
+      centered: true,
       cell: ({ environment }) => <EnvBadge environment={environment} />,
     }),
-    ...(isSnowflake ? [] : [column("version", "Version", 90)]),
-    column("application", "App", 140, { fullTitle: "Application" }),
-    column("owner", "Owner", 135),
-    column("criticality", "Crit", 75, { fullTitle: "Criticality" }),
-    column("costCenter", "Cost Ctr", 95, { fullTitle: "Cost Center" }),
-    column("jobs", "Jobs", 75),
+    ...(isSnowflake
+      ? []
+      : [column("version", "Version", 90, { centered: true })]),
+    column("application", "App", 140, {
+      centered: true,
+      fullTitle: "Application",
+    }),
+    column("owner", "Owner", 135, { centered: true }),
+    column("criticality", "Crit", 75, {
+      centered: true,
+      fullTitle: "Criticality",
+    }),
+    column("costCenter", "Cost Ctr", 95, {
+      centered: true,
+      fullTitle: "Cost Center",
+    }),
+    column("jobs", "Jobs", 75, { centered: true }),
   ]
 }
 
@@ -130,6 +141,7 @@ export function ServersGrid({
         {...grid.cardProps}
         onRowClick={(server) => onOpenServer(server.instance)}
         noun={isSnowflake ? "accounts" : "servers"}
+        autoWidth
         actions={
           <Button
             size="sm"

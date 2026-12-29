@@ -5,24 +5,18 @@ import { SearchXIcon } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { EmptyState } from "@/components/empty-state"
-import { StatusDot } from "@/components/grid/cells"
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/reui/badge"
 import { cn } from "@/lib/utils"
 import type { HealthState } from "@/mocks/health"
 import type { Platform } from "@/mocks/platforms"
-import {
-  healthBadges,
-  healthColors,
-  healthLabel,
-} from "@/pages/platform/health/status"
+import { healthBadges, healthLabel } from "@/pages/platform/health/status"
+import { HealthIcon } from "@/pages/platform/health/health-icon"
 import { inventoryCrumb } from "@/pages/platform/inventory/object-labels"
 
-// For a tab with a problem: a dot in the state's color.
+// For a tab with a problem: its warning or critical icon.
 export function HealthMarker({ state }: { state: HealthState }) {
-  return state === "OK" ? null : (
-    <StatusDot label={state} color={healthColors[state]} />
-  )
+  return state === "OK" ? null : <HealthIcon state={state} />
 }
 
 export function HealthBadge({
@@ -101,7 +95,7 @@ export function MissingPage({
   const inventory = inventoryCrumb(platform)
   return (
     <>
-      <PageHeader section={platform} crumbs={[inventory]} title={name} />
+      <PageHeader crumbs={[inventory]} title={name} />
       <EmptyState icon={SearchXIcon} title={`No ${kind} called ${name}`}>
         It may have been renamed or removed.{" "}
         <TextLink to={inventory.to!}>Back to Inventory</TextLink>

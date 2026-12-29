@@ -210,9 +210,10 @@ export function SchedulePicker({
 
   return (
     <div className="flex flex-col gap-2">
+      {/* How often, which days or date, and when: one row where it fits. */}
       <div className="flex flex-wrap items-start gap-3">
-        <div className="flex w-44 flex-col gap-2">
-          <Label htmlFor={`${id}-repeat`}>Repeats</Label>
+        <div className="flex w-32 flex-col gap-2">
+          <Label htmlFor={`${id}-repeat`}>Schedule</Label>
           <Select
             items={repeats.map(({ value, label }) => ({ value, label }))}
             value={repeat}
@@ -261,7 +262,7 @@ export function SchedulePicker({
             <legend className="mb-2 text-sm leading-none font-medium">
               On
             </legend>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex gap-1">
               {weekdays.map((day, index) => {
                 const on = schedule.days.includes(index)
                 return (
@@ -271,7 +272,7 @@ export function SchedulePicker({
                     size="sm"
                     variant={on ? "default" : "outline"}
                     aria-pressed={on}
-                    className="w-11"
+                    className="w-9 px-0"
                     onClick={() =>
                       update({
                         days: on
@@ -300,7 +301,7 @@ export function SchedulePicker({
         )}
 
         {hasTime && (
-          <div className="flex w-36 flex-col gap-2">
+          <div className="flex w-32 flex-col gap-2">
             <Label htmlFor={`${id}-time`}>Time</Label>
             <TimePicker
               id={`${id}-time`}
